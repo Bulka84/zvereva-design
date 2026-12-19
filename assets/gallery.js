@@ -18,6 +18,7 @@
   preview.hidden = true;
   viewer.append(preview);
   const easing = 'cubic-bezier(.22,.72,.24,1)';
+  const touch = matchMedia('(pointer: coarse)');
   let galleryNumbers = [];
   let selected = 0;
   let photoIndex = 0;
@@ -132,6 +133,7 @@
       const image = new Image();
       image.className = 'view-image';
       image.draggable = false;
+      image.decoding = 'async';
       image.alt = item.alt;
       if (index === originIndex && originPhoto?.currentSrc) {
         image.style.backgroundImage = `url("${originPhoto.currentSrc}")`;
@@ -250,17 +252,18 @@
     const full = stage.getBoundingClientRect();
     const box = originPhoto?.parentElement?.getBoundingClientRect() ?? full;
     const visible = originPhoto?.isConnected && box.bottom > 0 && box.top < full.height;
-    const duration = visible ? (opening ? 660 : 480) : 300;
+    const duration = touch.matches ? (opening ? 280 : 200) : visible ? (opening ? 660 : 480) : 300;
+    const controlsDuration = touch.matches ? 140 : 240;
     const timing = { duration, easing, fill: 'both',
       direction: opening ? 'normal' : 'reverse' };
     const mask = 'inset(' + [box.top, full.width - box.right, full.height - box.bottom, box.left].join('px ') + 'px)';
     if (visible) {
       const origin = photoTransform(originPhoto.getBoundingClientRect(), getComputedStyle(originPhoto).objectPosition);
       travelAnimations.push(photo.animate([{transform: origin}, {transform: photo.style.transform}], timing));
-      moveTitle(timing);
+      if (!touch.matches) moveTitle(timing);
     }
     travelAnimations.push(overlay.animate([{opacity: 0}, {opacity: 1}], {
-      ...timing, duration: 240, delay: opening ? duration - 240 : 0
+      ...timing, duration: controlsDuration, delay: opening ? duration - controlsDuration : 0
     }));
     // When returning from a different angle, blend back to the original thumbnail.
     const frames = visible ? [
@@ -332,15 +335,15 @@
     framePhoto();
     if (!reduced.matches && event.detail) {
       photo.animate([{transform: start}, {transform: photo.style.transform}],
-        {duration: 400, easing: 'cubic-bezier(.32,.72,0,1)'});
+        {duration: touch.matches ? 240 : 400, easing: 'cubic-bezier(.32,.72,0,1)'});
     }
   });
 
   // A small amount of overscan keeps the edge of a moving frame outside the screen.
-  function drift(transform, amount) {
+  function drift(transform, amount, width = stage.clientWidth, height = stage.clientHeight) {
     const margin = Math.abs(amount);
-    const left = (amount - margin) * stage.clientWidth;
-    const top = -margin * stage.clientHeight;
+    const left = (amount - margin) * width;
+    const top = -margin * height;
     return 'translate3d(' + left + 'px,' + top + 'px,0) scale(' + (1 + 2 * margin) + ') ' + transform;
   }
 
@@ -348,6 +351,7 @@
     if (closing || !viewer.open || album.hidden) return;
     const total = galleryNumbers.length;
     const next = (index + total) % total;
+    const direction = index > requestedIndex ? 1 : -1;
     const id = ++requestId;
     requestedIndex = next;
     if (next === photoIndex) return;
@@ -363,7 +367,6 @@
       return;
     }
     if (id !== requestId || closing) return;
-    const direction = index > photoIndex ? 1 : -1;
     const start = getComputedStyle(photo).transform;
     stopTravel();
     const outgoing = photo;
@@ -381,7 +384,7 @@
       return;
     }
     outgoing.className = 'outgoing';
-    const duration = 580 - 180 * Math.min(1, speed);
+    const duration = touch.matches ? 260 - 60 * Math.min(1, speed) : 580 - 180 * Math.min(1, speed);
     const distance = showWhole ? 0 : direction * .027;
     photo.animate([
       { transform: drift(photo.style.transform, distance) },
@@ -409,12 +412,16 @@
     if (!dragged) {
       if (Math.abs(dx) < Math.max(8, Math.abs(event.clientY - drag.y) * 1.4)) return;
       dragged = true;
+      // A late decode from the last swipe must not take over this gesture.
+      requestId++;
       stopTravel();
       wake();
       drag.frame = photo.style.transform;
+      drag.width = stage.clientWidth;
+      drag.height = stage.clientHeight;
     }
     if (!showWhole && !reduced.matches) {
-      photo.style.transform = drift(drag.frame, .043 * Math.tanh(dx / stage.clientWidth * 3));
+      photo.style.transform = drift(drag.frame, .043 * Math.tanh(dx / drag.width * 3), drag.width, drag.height);
     }
   });
   function release(event) {
@@ -426,12 +433,19 @@
     const speed = Math.abs(dx) / Math.max(30, event.timeStamp - time);
     const start = photo.style.transform;
     photo.style.transform = frame;
-    if (start !== frame && !reduced.matches) {
-      photo.animate([{transform: start}, {transform: drift(frame, 0)}], { duration: 360, easing });
+    const commit = event.type === 'pointerup' && (Math.abs(dx) > 48 || (Math.abs(dx) > 16 && speed > .4));
+    const settle = start !== frame && !reduced.matches
+      ? photo.animate([{transform: start}, {transform: drift(frame, 0)}], {duration: 200, easing}) : null;
+    if (!commit) {
+      requestedIndex = photoIndex;
+      return;
     }
-    if (event.type === 'pointerup' && (Math.abs(dx) > 48 || (Math.abs(dx) > 16 && speed > .4))) {
-      switchPhoto(requestedIndex - Math.sign(dx), true, speed);
-    }
+    // Keep the release position until the next photo is decoded. A successful
+    // handoff cancels this animation in stopTravel; only a failed switch rebounds.
+    settle?.pause();
+    switchPhoto(requestedIndex - Math.sign(dx), true, speed).finally(() => {
+      if (settle?.playState === 'paused') settle.play();
+    });
   }
   stage.addEventListener('pointerup', release);
   stage.addEventListener('pointercancel', release);

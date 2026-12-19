@@ -381,11 +381,11 @@ h2,h3,.signature {
   max-width: 100%;
   text-wrap: balance;
 }
-.material:is(:focus-visible,:active) { z-index: 1; color: var(--text) }
-.material:is(:focus-visible,:active) .material-swatch { transform: translateY(-14%) scale(1.4) }
+.material:focus-visible { z-index: 1; color: var(--text) }
+.material:focus-visible .material-swatch { transform: translateY(-14%) scale(1.4) }
 @media (hover: hover) and (pointer: fine) {
-  .material:hover { z-index: 1; color: var(--text) }
-  .material:hover .material-swatch { transform: translateY(-14%) scale(1.4) }
+  .material:is(:hover,:active) { z-index: 1; color: var(--text) }
+  .material:is(:hover,:active) .material-swatch { transform: translateY(-14%) scale(1.4) }
 }
 @media (min-width: 701px) and (max-width: 1000px) {
   .project-aside:has(.project-materials) { width: 100% }
@@ -395,7 +395,7 @@ h2,h3,.signature {
 .work + .about { border-top: 1px solid var(--rule) }
 .detail {
   min-height: 100vh;
-  min-height: 100dvh;
+  min-height: 100svh;
   position: relative;
   isolation: isolate;
   display: grid;
@@ -576,7 +576,11 @@ h2,h3,.signature {
 .process-wood,.process-stone,.process-light { opacity: 0 }
 .process-wood { clip-path: url(#panels); filter: saturate(.58) brightness(1.19) }
 .process-stone { clip-path: url(#stone); filter: saturate(.5) brightness(1.16) }
-.process-light { filter: saturate(.55) brightness(1.04) }
+.process-light {
+  filter: saturate(.55) brightness(1.04);
+  /* The light stage keeps the left side in pencil until the final photograph. */
+  mask-image: linear-gradient(107deg, transparent 30%, black 62%);
+}
 .process-final { filter: saturate(.81) contrast(.96) }
 .process-steps {
   grid-area: steps;
@@ -603,7 +607,7 @@ h2,h3,.signature {
 }
 .process-steps button[aria-pressed=true] { color: var(--text) }
 .process-steps button[aria-pressed=true]::after { transform: scaleX(1) }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .process-steps button:hover::after { transform: scaleX(1) }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -959,6 +963,18 @@ dialog::backdrop { background: #43433c52 }
   .view-text { padding-block: 8px 16px }
   .view-ui { --shade-start: 56% }
   .view-text h2 { font-size: 28px }
+}
+@media (max-width: 1000px), (pointer: coarse), (hover: none) {
+  .navigation { transition: opacity .22s var(--ease), visibility 0s .22s }
+  .menu-open .navigation { transition-delay: 0s }
+  .menu-photo,.menu-links a,.drawings img { transition-duration: .24s }
+  .pager::after,.detail-tabs button::after,.process-steps button::after { transition-duration: .2s }
+  .offers details::details-content { transition-duration: .22s, .18s, .22s }
+  .draft[open] { animation-duration: .24s }
+  @media (prefers-reduced-motion: no-preference) {
+    .menu-open .menu-links,.revealing { animation: mobile-reveal .25s var(--ease) backwards }
+    @keyframes mobile-reveal { from { opacity: 0; transform: translateY(8px) } }
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   :root { scroll-behavior: auto }

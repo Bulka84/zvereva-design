@@ -9,6 +9,7 @@ const posters = slides.map(scene => scene.querySelector('img'));
 const portrait = matchMedia($('.scenes').dataset.phoneMedia);
 const numbers = [...hero.querySelectorAll('.pager button')];
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const desktopMotion = matchMedia('(min-width: 1001px) and (hover: hover) and (pointer: fine)');
 const form = $('#request');
 const projects = [...document.querySelectorAll('.project')].map(article => {
   const frames = article.querySelector('.project-photos').content.querySelectorAll('img');
@@ -185,6 +186,26 @@ const menuSources = {
 };
 let menuRequest = 0;
 
+// On rapid selections keep at most two decoded frames in the document.
+function showPreview(container, image, duration) {
+  const previous = container.lastElementChild;
+  if (!previous || reduced.matches) {
+    container.replaceChildren(image);
+    return;
+  }
+  if (previous.previousElementSibling) {
+    for (const effect of previous.getAnimations()) {
+      if (effect.id === 'preview-fade') effect.cancel();
+    }
+    previous.previousElementSibling.remove();
+  }
+  container.append(image);
+  const fade = image.animate([{ opacity: 0 }, { opacity: 1 }], {
+    id: 'preview-fade', duration: desktopMotion.matches ? duration : 240, easing: 'cubic-bezier(.22,.72,.24,1)'
+  });
+  fade.onfinish = () => previous.remove();
+}
+
 async function previewLink(link) {
   const request = ++menuRequest;
   links.forEach(item => item.classList.toggle('is-current', item === link));
@@ -201,14 +222,7 @@ async function previewLink(link) {
     return;
   }
   if (request !== menuRequest || navigation.inert) return;
-  const previous = menuPhoto.lastElementChild;
-  menuPhoto.append(image);
-  if (!previous || reduced.matches) previous?.remove();
-  else {
-    const fade = image.animate([{ opacity: 0 }, { opacity: 1 }],
-      {duration: 470, easing: 'cubic-bezier(.22,.72,.24,1)'});
-    fade.onfinish = () => previous.remove();
-  }
+  showPreview(menuPhoto, image, 470);
 }
 
 function toggleMenu(open) {
@@ -279,15 +293,18 @@ function setupProcess(section) {
       active = index;
       steps.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
     }
-    // Light rolls in from the window. Retain the drawing under the feathered edge.
-    const sunshine = ramp(.4, .94, p);
-    const edge = 116 - 132 * sunshine;
     plane.style.setProperty('--focus', .16 + .8 * ramp(.18, .99, p));
     wood.style.opacity = .82 * ramp(.04, .31, p);
     stone.style.opacity = .94 * ramp(.16, .37, p);
-    light.style.opacity = ramp(.4, .56, p);
-    light.style.maskImage = sunshine === 1 ? 'none' :
-      'linear-gradient(107deg, transparent ' + (edge - 16) + '%, black ' + (edge + 16) + '%)';
+    // On touch screens blend the registered light layer without repainting a
+    // full-size gradient mask on every scroll sample.
+    light.style.opacity = ramp(.4, desktopMotion.matches ? .56 : .67, p);
+    if (desktopMotion.matches) {
+      const sunshine = ramp(.4, .94, p);
+      const edge = 116 - 132 * sunshine;
+      light.style.maskImage = sunshine === 1 ? 'none' :
+        'linear-gradient(107deg, transparent ' + (edge - 16) + '%, black ' + (edge + 16) + '%)';
+    }
     final.style.opacity = ramp(.72, .98, p);
   }
 
@@ -308,22 +325,33 @@ function setupProcess(section) {
   controls.hidden = false;
   section.classList.add('is-ready');
   paint(0);
+  desktopMotion.addEventListener('change', () => {
+    light.style.maskImage = '';
+    progress = undefined;
+    if (reduced.matches) paint(stops[active]);
+    else scroll();
+  });
   reduced.addEventListener('change', () => reduced.matches ? paint(stops[active]) : scroll());
-  return scroll;
+  if (!('IntersectionObserver' in window)) return scroll;
+  let nearby = true;
+  new IntersectionObserver(([entry]) => {
+    nearby = entry.isIntersecting;
+    scroll();
+  }, { rootMargin: '240px 0px' }).observe(section);
+  return () => { if (nearby) scroll(); };
 }
 
 const scrollProcess = setupProcess($('#process'));
 const backdrop = $('.scenes');
 const wordmark = $('.wordmark');
-const parallax = matchMedia('(min-width: 1001px) and (hover: hover) and (pointer: fine)');
 let scrollFrame = 0;
 let lastOffset = -1;
 
 function updateScroll() {
   scrollFrame = 0;
-  scrollProcess();
   const height = hero.clientHeight;
   const offset = reduced.matches ? 0 : Math.min(height, Math.max(0, window.scrollY));
+  scrollProcess();
   if (offset === lastOffset) return;
   lastOffset = offset;
   const progress = offset / height;
@@ -332,7 +360,7 @@ function updateScroll() {
     scheduleSlide();
   }
   // Keep the mobile camera attached to the page during native, asynchronous scroll.
-  const shift = parallax.matches ? offset : 0;
+  const shift = desktopMotion.matches ? offset : 0;
   backdrop.style.transform = shift ? `translate3d(0,${shift * .68}px,0)` : '';
   wordmark.style.transform = shift ? `translateY(calc(-50% + ${shift * .24}px))` : '';
   wordmark.style.opacity = Math.max(0, 1 - progress * 1.65);
@@ -347,17 +375,17 @@ function refreshViewport() {
   if (numbers.length) revealNumber(numbers[current]);
 }
 window.addEventListener('resize', refreshViewport);
-parallax.addEventListener('change', refreshViewport);
+desktopMotion.addEventListener('change', refreshViewport);
 updateScroll();
 
 if ('IntersectionObserver' in window) {
   const observer = new IntersectionObserver(entries => {
-    for (const { isIntersecting, target } of entries) {
+    for (const { isIntersecting, target, boundingClientRect } of entries) {
       if (!isIntersecting) continue;
       observer.unobserve(target);
-      if (!reduced.matches) target.classList.add('revealing');
+      if (!reduced.matches && boundingClientRect.top > 0) target.classList.add('revealing');
     }
-  }, { threshold: .12 });
+  }, { rootMargin: '0px 0px 24px' });
   document.querySelectorAll('.project h3, .project-meta, .about h2, .services h2, .contacts h2')
     .forEach(element => observer.observe(element));
 }
@@ -434,7 +462,7 @@ async function selectSlide(n, effect = 'wipe') {
       const forward = (old + 1) % slides.length === current;
       const start = forward ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)';
       slideAnimation = slides[current].animate([{clipPath: start}, {clipPath: 'inset(0 0 0 0)'}], {
-        duration: 800, easing: 'cubic-bezier(.77,0,.175,1)'
+        duration: desktopMotion.matches ? 800 : 260, easing: 'cubic-bezier(.77,0,.175,1)'
       });
     }
     slideAnimation.onfinish = event => { if (slideAnimation === event.target) endTransition(); };
@@ -535,14 +563,7 @@ function setupDetails(section) {
     previous.classList.remove('active');
     previous.setAttribute('aria-hidden', 'true');
     next.className = 'active';
-    link.append(next);
-    if (reduced.matches) previous.remove();
-    else {
-      const fade = next.animate([{ opacity: 0 }, { opacity: 1 }], {
-        duration: 760, easing: 'cubic-bezier(.22,.72,.24,1)'
-      });
-      fade.onfinish = () => previous.remove();
-    }
+    showPreview(link, next, 760);
     link.href = item.src;
     link.dataset.project = projectId;
     link.dataset.photo = frame;

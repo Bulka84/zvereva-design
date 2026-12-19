@@ -1,5 +1,9 @@
 .viewer .view-ui { transition: opacity .38s var(--ease) }
 .viewer.immersive .view-ui { opacity: 0; transition-duration: .62s }
+@media (pointer: coarse) {
+  .viewer .view-ui { transition-duration: .18s }
+  .viewer.immersive .view-ui { transition-duration: .26s }
+}
 .viewer.immersive .view-ui * { pointer-events: none }
 .viewer.immersive .view-stage,
 .viewer.immersive .view-stage * { cursor: default }
