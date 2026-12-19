@@ -1,0 +1,38 @@
+/* Rotate around the optical centre, one focal length in front of the picture.
+   The still and the matching light pass travel together, behind the typography. */
+@keyframes interior-camera {
+  from {
+    transform: perspective(var(--f)) translateZ(var(--f)) rotateY(var(--pan-in)) rotateX(var(--tilt-in))
+      translateZ(calc(-1 * var(--f))) scale(var(--zoom-in));
+  }
+  to {
+    transform: perspective(var(--f)) translateZ(var(--f)) rotateY(var(--pan-out)) rotateX(var(--tilt-out))
+      translateZ(calc(-1 * var(--f))) scale(var(--zoom-out));
+  }
+}
+
+[data-camera="island"] {
+  --pan-in: -.21deg; --pan-out: .83deg;
+  --tilt-in: .02deg; --tilt-out: -.14deg;
+  --zoom-in: 1.014; --zoom-out: 1.069;
+}
+[data-camera="bedside"] {
+  --pan-in: -.84deg; --pan-out: .14deg;
+  --tilt-in: -.19deg; --tilt-out: .04deg;
+  --zoom-in: 1.072; --zoom-out: 1.014;
+}
+[data-camera="living"] {
+  --pan-in: .37deg; --pan-out: -.96deg;
+  --tilt-in: .06deg; --tilt-out: -.12deg;
+  --zoom-in: 1.022; --zoom-out: 1.065;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Let the outgoing camera finish its travel under the existing 1.4s dissolve. */
+  .scene:is(.active, .previous)[data-camera], .pictures video[data-camera] {
+    --f: 84vw;
+    animation: interior-camera clamp(7s, var(--interval, 7s) + 1.4s, 18s) linear both;
+  }
+  .pictures video[data-camera] { --f: 84cqw }
+  .hero.still .scene[data-camera] { animation-play-state: paused }
+}

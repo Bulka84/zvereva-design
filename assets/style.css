@@ -188,10 +188,6 @@ a:focus-visible,button:focus-visible,summary:focus-visible { outline: 1.5px soli
   from { transform: scale(var(--camera-start)) }
   to { transform: scale(1) }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .scenes > .scene:first-child { animation: settle 6s linear }
-  .still .scenes > .scene:first-child { animation-play-state: paused }
-}
 .scenes::after {
   content: '';
   z-index: 2;

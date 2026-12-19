@@ -31,6 +31,7 @@ let current = 0;
 let requestedSlide = 0;
 const pauseButton = $('.hero-pause');
 const slideInterval = Number(hero.dataset.interval || 7) * 1000;
+hero.style.setProperty('--interval', slideInterval + 'ms');
 let slideTimer;
 let paused = false;
 let heroVisible = false;
@@ -55,6 +56,9 @@ function syncMotion(playing) {
   const poster = posters[current];
   const key = portrait.matches ? 'mobileLoop' : 'loop';
   const src = !reduced.matches && !navigator.connection?.saveData && scene.dataset[key];
+  const lens = src && scene.dataset[portrait.matches ? 'mobileLens' : 'lens'];
+  if (!lens) delete scene.dataset.camera;
+  else if (scene.dataset.camera !== lens) scene.dataset.camera = lens;
   hero.classList.toggle('still', !playing);
   if (pauseButton) pauseButton.hidden = reduced.matches || (slides.length === 1 && !src);
   let film = scene.querySelector('video');
@@ -93,6 +97,7 @@ function scheduleSlide() {
 }
 
 portrait.addEventListener('change', () => syncMotion(canPlay()));
+navigator.connection?.addEventListener?.('change', () => syncMotion(canPlay()));
 // <picture> switches files automatically, but alt and the pager describe the selected shot.
 posters.forEach((image, index) => {
   image.addEventListener('load', () => {
