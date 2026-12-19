@@ -156,9 +156,11 @@ if (pauseButton) {
   });
   document.addEventListener('visibilitychange', scheduleSlide);
   document.addEventListener('close', scheduleSlide, true);
-  hero.addEventListener('pointerdown', () => {
+  hero.addEventListener('pointerdown', event => {
     pressing = true;
-    scheduleSlide();
+    // Touch starts a possible scroll. Defer the next slide without freezing the shot.
+    if (event.pointerType === 'touch') clearTimeout(slideTimer);
+    else scheduleSlide();
   });
   function release() {
     if (!pressing) return;
@@ -313,6 +315,7 @@ function setupProcess(section) {
 const scrollProcess = setupProcess($('#process'));
 const backdrop = $('.scenes');
 const wordmark = $('.wordmark');
+const parallax = matchMedia('(min-width: 1001px) and (hover: hover) and (pointer: fine)');
 let scrollFrame = 0;
 let lastOffset = -1;
 
@@ -328,19 +331,23 @@ function updateScroll() {
     heroVisible = progress < .5;
     scheduleSlide();
   }
-  backdrop.style.transform = offset ? `translate3d(0,${offset * .68}px,0)` : '';
-  wordmark.style.transform = offset ? `translateY(calc(-50% + ${offset * .24}px))` : '';
+  // Keep the mobile camera attached to the page during native, asynchronous scroll.
+  const shift = parallax.matches ? offset : 0;
+  backdrop.style.transform = shift ? `translate3d(0,${shift * .68}px,0)` : '';
+  wordmark.style.transform = shift ? `translateY(calc(-50% + ${shift * .24}px))` : '';
   wordmark.style.opacity = Math.max(0, 1 - progress * 1.65);
 }
 function scheduleScroll() {
   if (!scrollFrame) scrollFrame = requestAnimationFrame(updateScroll);
 }
 window.addEventListener('scroll', scheduleScroll, { passive: true });
-window.addEventListener('resize', () => {
+function refreshViewport() {
   lastOffset = -1;
   scheduleScroll();
   if (numbers.length) revealNumber(numbers[current]);
-});
+}
+window.addEventListener('resize', refreshViewport);
+parallax.addEventListener('change', refreshViewport);
 updateScroll();
 
 if ('IntersectionObserver' in window) {

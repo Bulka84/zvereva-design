@@ -162,7 +162,8 @@ a:focus-visible,button:focus-visible,summary:focus-visible { outline: 1.5px soli
 .hero {
   position: relative;
   height: 100vh;
-  height: 100dvh;
+  /* Keep the same crop while mobile browser controls slide in and out. */
+  height: 100svh;
   min-height: 320px;
 }
 .hero-frame { position: absolute; inset: 0; isolation: isolate; overflow: hidden; background: var(--stone); touch-action: pan-y pinch-zoom }
