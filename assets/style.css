@@ -582,6 +582,8 @@ h2,h3,.signature {
   mask-image: linear-gradient(107deg, transparent 30%, black 62%);
 }
 .process-final { filter: saturate(.81) contrast(.96) }
+.is-nearby > img { will-change: transform }
+.process-plane.is-nearby > img { will-change: opacity }
 .process-steps {
   grid-area: steps;
   display: flex;
@@ -678,7 +680,7 @@ summary span + span {
   text-wrap: balance;
   max-width: 42%;
 }
-.offer-copy { padding: 0 0 clamp(20px,1.65vw,32px) }
+.offer-copy { --offer-gap: clamp(20px,1.65vw,32px); padding-bottom: var(--offer-gap) }
 .offer-copy p { margin-bottom: 12px; max-width: 49ch }
 .offers .terms,.note,.draft-to { color: var(--muted); font-size: clamp(13px,1vw,17px); line-height: 1.5 }
 .offers .terms { max-width: 60ch; margin-top: 25px }
@@ -691,6 +693,25 @@ summary span + span {
     transition: height .42s var(--ease), opacity .25s, content-visibility .42s allow-discrete;
   }
   .offers details[open]::details-content { height: auto; opacity: 1 }
+}
+/* Safari 18 can animate grid tracks, but hides a closing details body immediately. */
+@supports selector(details::details-content) and (not (interpolate-size: allow-keywords)) {
+  .offers details::details-content {
+    display: grid;
+    grid-template-rows: 0fr;
+    content-visibility: visible;
+    visibility: hidden;
+    overflow: clip;
+    opacity: 0;
+    transition: grid-template-rows .42s var(--ease), opacity .25s, visibility .42s;
+  }
+  .offers details[open]::details-content {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    opacity: 1;
+  }
+  .offer-copy { min-height: 0; padding-bottom: 0 }
+  .offer-copy .line { margin-bottom: var(--offer-gap) }
 }
 .contacts { display: grid; grid-template-columns: 44% 56% }
 .contact-photo { position: relative; overflow: hidden; min-height: min(52vw,1020px) }

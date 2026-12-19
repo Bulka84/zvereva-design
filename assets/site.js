@@ -388,6 +388,17 @@ if ('IntersectionObserver' in window) {
   }, { rootMargin: '0px 0px 24px' });
   document.querySelectorAll('.project h3, .project-meta, .about h2, .services h2, .contacts h2')
     .forEach(element => observer.observe(element));
+
+  // Keep only nearby filtered pictures on separate layers during touch scrolling.
+  if (matchMedia('(pointer: coarse)').matches) {
+    const pictures = new IntersectionObserver(entries => {
+      for (const { target, isIntersecting } of entries) {
+        target.classList.toggle('is-nearby', isIntersecting);
+      }
+    }, { rootMargin: '600px 0px' });
+    document.querySelectorAll('.project-image, .detail-photo, .studio-photo, .contact-photo, .process-plane')
+      .forEach(element => pictures.observe(element));
+  }
 }
 
 function revealNumber(active) {
