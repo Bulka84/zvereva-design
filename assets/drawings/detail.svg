@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 560" fill="none" stroke="#514d43" stroke-width="1.25" stroke-linejoin="round">
+  <defs>
+    <pattern id="endgrain" width="4.5" height="4.5" patternUnits="userSpaceOnUse">
+      <path d="M0 4.5 4.5 0M-1 1l2-2m2.5 6.5 2-2" stroke-width=".75"/>
+    </pattern>
+    <pattern id="oak" width="29" height="130" patternUnits="userSpaceOnUse">
+      <path d="M1 0v30q3 19 0 36v64M3 0q1 65 0 130M7 5v112M11 0v99m0 8v23M15 0q3 14 0 30v100M19 11v16m0 4v39q5 16 0 41v16M23 0v32m0 10v32m3-74V130" stroke-width=".66" opacity=".47" stroke="#866f4a"/>
+    </pattern>
+    <pattern id="porous" width="75" height="27" patternUnits="userSpaceOnUse">
+      <path d="M0 1h16m6 0h19m4 0h30M3 6h7m9-1h12m4 2h13m11-2h10M4 13h8m7-3h3m8 1h6m2 1h8m0-2h12m2 3h7M1 18h28m4 1h10m5-2h13m2 2h12M9 22h7m1 1h27m8 1h13" stroke-width=".85" stroke="#826c4f" opacity=".55"/>
+      <path d="M23 14h2m32-6h3M5 24h1m36-8h1m21 6h6" stroke-width="1.45" opacity=".48"/>
+    </pattern>
+    <g id="peg">
+      <path d="M0 0v-12q3-2 6 0V0q-3 2-6 0Z" fill="#c4aa85"/>
+      <ellipse cx="3" cy="-12" rx="3" ry="1.1" fill="#e0d1b6"/>
+      <path d="M2-10v9M4-10v9" stroke-width=".62"/>
+    </g>
+    <g id="slot">
+      <path d="M0 0 10-4V3L0 7Z" fill="#635c4c"/>
+      <path d="M0 0 38 15V22L0 7ZM38 15 48 11V18L38 22Z" fill="#d0b998"/>
+      <path d="M0 0 10-4 48 11 38 15Z" fill="#e9ddc9"/>
+      <path d="M3 4 35 17M3 2 35 15" stroke-width=".65"/>
+    </g>
+    <path id="tick" d="M-5 5 5-5" stroke-width="1.2"/>
+  </defs>
+
+  <!-- Projection datums -->
+  <g stroke-width=".76" opacity=".57">
+    <path d="M20 126 415 284M18 175 358 39M209 50 612 211M304 284 614 160M27 378 382 520M263 514 611 375M270 25V241M80 90V411M550 138V453M360 215V538" stroke-dasharray="22 5 2 5"/>
+    <path d="M51 137V103M239 61V24M288 65V29M581 181V142M42 117 248 34M277 39 589 164M50 121l9-13M233 47l9-13M283 36l9 14M572 152l9 14"/>
+    <path d="M67 150H24M67 173H24M64 239H24M50 257H24M38 138V266M355 340 402 359M355 474 402 493M390 349V500M560 186H615M560 209H615M574 263H615M574 391H615M604 173V402"/>
+    <use href="#tick" x="38" y="150"/><use href="#tick" x="38" y="173"/><use href="#tick" x="38" y="239"/><use href="#tick" x="38" y="257"/>
+    <use href="#tick" x="390" y="355"/><use href="#tick" x="390" y="488"/>
+    <use href="#tick" x="604" y="186"/><use href="#tick" x="604" y="209"/><use href="#tick" x="604" y="263"/><use href="#tick" x="604" y="391"/>
+    <path d="M97 390 71 402M346 492 320 504M354 492 380 504M530 422 555 434M70 395 331 499M368 500 553 426M75 390l9 14M315 485l9 14M370 505l9-14M539 437l9-14"/>
+  </g>
+
+  <!-- Recessed plinth -->
+  <path d="M120 351 350 443V485L120 393Z" fill="#b9ac94"/>
+  <path d="M350 443 510 379V421L350 485Z" fill="#9d907a"/>
+  <path d="M120 390 350 482 510 418M145 369V402M493 398V428" stroke-width=".88"/>
+
+  <!-- Cabinet carcass with open front -->
+  <g transform="matrix(1 .4 0 1 100 239)">
+    <path d="M0 0H250V133H0Z" fill="#a69b84" stroke-width="1.65"/>
+    <path d="M0 0H250V133H0ZM8 9H121V124H8ZM129 9H242V124H129Z" fill="#dfd5c3" fill-rule="evenodd"/>
+    <path d="M0 0H250V8H0ZM0 125H250V133H0ZM121 8H129V125H121Z" fill="url(#endgrain)"/>
+    <path d="M10 58H121V64H10ZM129 58H242V64H129Z" fill="#dfd5c3"/>
+    <rect x="2" y="67" width="120" height="63" fill="#dcd1be"/>
+    <rect x="2" y="67" width="120" height="63" fill="url(#oak)"/>
+    <path d="M2 70H122M2 73H122M126 12H247V130H126Z" fill="#d3c4ae"/>
+    <rect x="126" y="12" width="121" height="118" fill="url(#oak)"/>
+    <path d="M126 16H247M126 19H247M126 66H247M126 68H247M126 72H247M126 75H247"/>
+  </g>
+  <g transform="matrix(1 -.4 0 1 350 339)">
+    <path d="M0 0H170V133H0Z" fill="#d5cdbb" stroke-width="1.6"/>
+    <path d="M0 8H170M0 125H170M8 8V125M163 8V125M0 67H170M0 61H170"/>
+    <path d="M8 8H163V61H8ZM8 67H163V125H8Z" fill="url(#endgrain)" opacity=".42"/>
+    <path d="M14 15H157V54H14ZM14 75H157V118H14Z" fill="#d8cfbc" stroke-width=".8"/>
+    <g fill="#685e4b">
+      <circle cx="23" cy="24" r="2"/><circle cx="23" cy="44" r="2"/>
+      <circle cx="23" cy="84" r="2"/><circle cx="23" cy="104" r="2"/>
+    </g>
+  </g>
+
+  <!-- Partially extended top drawer -->
+  <path d="M57 283 108 263 220 308 169 328Z" fill="#c0ac8d"/>
+  <path d="M58 283V266L108 246V263ZM108 246 220 291V308L108 263Z" fill="#d2c3ab"/>
+  <path d="M59 270 108 250 220 295M63 283 108 265 217 309" stroke-width=".72"/>
+  <path d="M165 311 219 289V331L165 353Z" fill="#e3d6c1"/>
+  <path d="M165 311 219 289 214 287 160 309Z" fill="url(#endgrain)"/>
+  <path d="M166 336 218 315V323L166 344Z" fill="#e9e5da"/>
+  <path d="M170 338 215 320M181 330V332M206 320V322" stroke-width="1"/>
+  <g transform="matrix(1 .4 0 1 51 264)">
+    <rect width="120" height="53" fill="#dcd0bc" stroke-width="1.65"/>
+    <rect width="120" height="53" fill="url(#oak)"/>
+    <path d="M0 0 8-6H128L120 0ZM120 0 128-6V47L120 53Z" fill="url(#endgrain)"/>
+    <path d="M0 4H120M0 7H120M0 49H120" stroke-width=".85"/>
+  </g>
+
+  <!-- Separated oak cheek, connectors and underside of the top -->
+  <use href="#slot" x="401" y="336"/>
+  <use href="#slot" x="401" y="409"/>
+  <path d="M432 332 461 344M432 405 461 417M513 284 545 297M513 385 545 398" stroke-dasharray="4 3" stroke-width=".9"/>
+  <g transform="matrix(1 -.4 0 1 466 343)">
+    <path d="M0 0H105V126H0Z" fill="#d2c4ac" stroke-width="1.7"/>
+    <path d="M0 0H105V126H0Z" fill="url(#oak)"/>
+    <path d="M0 0-12-10H93L105 0Z" fill="#e0d3bd"/>
+    <path d="M0 0-12-10V116L0 126Z" fill="url(#endgrain)"/>
+    <path d="M-8-7H97M0 4H105M0 123H105" stroke-width=".74"/>
+  </g>
+  <g transform="matrix(1 .4 1 -.4 100 239)">
+    <path d="M0 0H250V170H0Z" fill="#d9d0be" stroke-width="1.85"/>
+    <path d="M10 12H240V159H10Z" fill="url(#oak)"/>
+    <path d="M14 15H236V156H14ZM0 0 10 12M250 0 240 12M250 170 240 159M0 170 10 159" stroke-width="1"/>
+    <path d="M122 16H127V155H122Z" fill="#ddceb1"/>
+  </g>
+  <use href="#peg" x="119" y="242"/><use href="#peg" x="325" y="324"/>
+  <use href="#peg" x="482" y="275"/><use href="#peg" x="382" y="315"/>
+
+  <!-- Honed limestone slab with a recessed shadow gap -->
+  <path d="M93 163 360 270 538 199V219L360 290 93 183Z" fill="#99896e" stroke-width="1.55"/>
+  <path d="M93 179 360 286 538 215M360 270V290"/>
+  <g transform="matrix(1 .4 0 1 80 150)">
+    <path d="M0 0H280V23H0Z" fill="#ded1ba" stroke-width="1.7"/>
+    <rect width="280" height="23" fill="url(#porous)"/>
+    <path d="M0 3H280M0 21H280M8 4V19M173 3V20" stroke-width=".8"/>
+  </g>
+  <g transform="matrix(1 -.4 0 1 360 262)">
+    <rect width="190" height="23" fill="#c2b091" stroke-width="1.6"/>
+    <rect width="190" height="23" fill="url(#porous)"/>
+    <path d="M0 3H190M0 21H190" stroke-width=".8"/>
+  </g>
+  <g transform="matrix(1 .4 1 -.4 80 150)">
+    <rect width="280" height="190" fill="#e4d9c6" stroke-width="1.95"/>
+    <rect x="3" y="3" width="274" height="184" fill="url(#porous)" stroke-width=".86"/>
+    <path d="M2 34Q59 41 74 35T140 29Q187 26 208 33T278 47M40 118Q73 105 93 113T132 115Q180 91 206 103T279 110M12 164Q45 143 78 151T132 163Q158 172 191 152T260 160" stroke="#948065" stroke-width="1.1"/>
+    <path d="M108 112 129 127 158 134M136 117Q158 107 188 106T217 109M56 157 74 158 88 164M146 35Q177 24 207 37T250 48" stroke="#948065" stroke-width=".76"/>
+    <path d="M12 0V190M268 0V190M0 18H280M0 170H280" stroke-dasharray="7 5" stroke-width=".84"/>
+  </g>
+  <g stroke-dasharray="7 5 1 5" stroke-width=".84">
+    <path d="M122 241V158M328 325V240M385 315V243M485 275V202M100 239V171M350 339V273M520 271V207"/>
+  </g>
+  <g stroke-width=".9">
+    <path d="M494 119H545L505 152M427 92H459L465 159M496 482H537L528 412M168 424H204L208 377M40 206H61L101 177"/>
+    <g fill="#514d43">
+      <circle cx="505" cy="152" r="2"/><circle cx="465" cy="159" r="2"/><circle cx="528" cy="412" r="2"/><circle cx="208" cy="377" r="2"/><circle cx="101" cy="177" r="2"/>
+    </g>
+  </g>
+</svg>

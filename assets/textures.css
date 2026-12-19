@@ -1,0 +1,19 @@
+/* The public spreads and the project editor share the same texture samples. */
+.material-swatch {
+  display: block;
+  aspect-ratio: 1;
+  background: url(images/textures.webp) no-repeat 0 0 / 300% 300%;
+  filter: saturate(.72) drop-shadow(1px 3px 2px #38261224);
+}
+.material-swatch[data-texture=walnut] { background-position: 50% 0 }
+.material-swatch[data-texture=linen] { background-position: 100% 0 }
+.material-swatch[data-texture=brass] { background-position: 0 50% }
+.material-swatch[data-texture=marble] { background-position: 50% 50% }
+.material-swatch[data-texture=oak] { background-position: 100% 50%; filter: saturate(.58) brightness(.66) drop-shadow(1px 3px 2px #38261224) }
+.material-swatch[data-texture=wool] { background-position: 0 100% }
+.material-swatch[data-texture=velvet] {
+  background: url(images/velvet.webp) center / contain no-repeat;
+  filter: saturate(.55) brightness(1.13) drop-shadow(1px 3px 2px #38261224);
+}
+.material-swatch[data-texture=paper] { background-position: 50% 100% }
+.material-swatch[data-texture=leather] { background-position: 100% 100% }

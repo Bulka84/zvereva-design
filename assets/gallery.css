@@ -1,0 +1,41 @@
+.viewer .view-ui { transition: opacity .38s var(--ease) }
+.viewer.immersive .view-ui { opacity: 0; transition-duration: .62s }
+.viewer.immersive .view-ui * { pointer-events: none }
+.viewer.immersive .view-stage,
+.viewer.immersive .view-stage * { cursor: default }
+.viewer.side-controls .view-heading,
+.viewer.side-controls .view-album {
+  max-width: calc(var(--photo-margin) - var(--side) - 1.5vw);
+}
+.viewer.side-controls .view-heading {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.viewer.side-controls .view-heading h2 { font-size: clamp(32px,3.55vw,66px) }
+.viewer.side-controls .view-album span { display: none }
+.viewer.side-controls .pager button { width: clamp(44px,3.8vw,72px) }
+/* The title can still be entering the page when its photo is opened. */
+.view-title-source { opacity: 0 !important }
+.view-flight {
+  position: absolute;
+  pointer-events: none;
+  transform-origin: left top;
+  white-space: nowrap;
+}
+.view-preview {
+  position: absolute;
+  width: clamp(140px,14vw,250px);
+  height: min(23dvh,clamp(100px,10vw,184px));
+  pointer-events: none;
+  animation: preview-in .21s var(--ease);
+}
+.view-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+}
+@keyframes preview-in {
+  from { opacity: 0; transform: translateY(6px) }
+}

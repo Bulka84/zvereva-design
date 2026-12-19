@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 560" fill="none" stroke="#514d43" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <pattern id="wood" width="17" height="90" patternUnits="userSpaceOnUse">
+      <path d="M1 0v55m0 12v23M5 0v13q2 8 0 29v48M8 16v44M13 0v25q-3 13 0 28v37M15 66v19" stroke-width=".58" stroke="#847455" opacity=".52"/>
+    </pattern>
+    <pattern id="stone" width="43" height="23" patternUnits="userSpaceOnUse">
+      <path d="M1 4h16m5 1h7m3-2h10M6 9h11m7 4h9m-29 5h21m3 1h6M10 15h1m19 1h3m-13-7h4" stroke-width=".7" opacity=".54"/>
+    </pattern>
+    <pattern id="linen" width="4" height="4" patternUnits="userSpaceOnUse">
+      <path d="M0 4 4 0M-1 1l2-2m2 6 2-2" stroke-width=".65" opacity=".35"/>
+    </pattern>
+    <g id="olive">
+      <path d="M0 0Q-1-18 7-35"/>
+      <path d="M1-13Q-8-16-9-27Q-2-24 1-13ZM3-22Q7-29 16-28Q11-22 3-22ZM7-35Q4-43 13-51Q13-42 7-35Z" fill="#bcbda6" stroke-width=".85"/>
+    </g>
+    <g id="cushion">
+      <path d="M0 0Q-2-13-12-36Q6-30 30-34Q26-16 32 0Z" fill="#cfc4af"/>
+      <path d="M1-1Q1-12-8-32Q9-26 27-32Q24-16 29-1" stroke-width=".72"/>
+      <path d="M-6-29 6-16M25-25 16-20M7-1 4-10M26-3 18-11" stroke-width=".76"/>
+    </g>
+  </defs>
+
+  <!-- Projection guides -->
+  <g stroke-width=".75" opacity=".55">
+    <path d="M16 290H624M129 62V437M511 62V437M77 114H562M55 358H587M35 32V523M604 32V523M15 49H626M15 494H626" stroke-dasharray="17 5 2 5"/>
+    <path d="M129 114 19 40M511 114l108-75M129 358 14 428M511 358l112 70M129 75V22M511 75V22M95 34H551M124 39l10-10M506 39l10-10"/>
+    <path d="M16 506H625M35 504V539M604 504V539M21 525H621M30 530l10-10m559 10 10-10"/>
+  </g>
+
+  <!-- Walnut panelling and ceiling -->
+  <path d="M129 114H511V358H129Z" fill="#bca483" fill-opacity=".29" stroke-width="1.8"/>
+  <path d="M129 114H511V358H129Z" fill="url(#wood)"/>
+  <path d="M129 114 35 49H604L511 114M35 49V494H604V49"/>
+  <path d="M130 118H511M130 352H511M184 114V358M239 114V358M294 114V358M349 114V358M404 114V358M459 114V358"/>
+  <path d="M130 120H511M130 350H511M186 114V358M241 114V358M296 114V358M351 114V358M406 114V358M461 114V358" stroke-width=".58"/>
+  <path d="M115 53H521M147 58H168M382 60H453M35 57 128 119M604 58 511 120" stroke-width=".7"/>
+  <ellipse cx="204" cy="83" rx="4" ry="1.2" fill="#655f53"/>
+  <ellipse cx="436" cy="83" rx="4" ry="1.2" fill="#655f53"/>
+
+  <!-- Floor, skirting, rug -->
+  <path d="M129 358 35 416M511 358 604 416M124 358 36 492M173 358 119 494M224 358 194 494M274 358 261 494M323 358V494M373 358 389 494M421 358 456 494M470 358 534 494M518 362 604 492" stroke-width=".78"/>
+  <path d="M124 364H520M93 381H544M58 403H577M36 444H604M36 484H604" stroke-width=".7"/>
+  <path d="M138 366H504L592 471H61Z" fill="#e2dbcc"/>
+  <path d="M141 370H501L582 466H71Z" fill="url(#linen)" stroke-width=".68"/>
+  <path d="M61 471V474H592V471M99 415H534M91 426H548M80 443H563M76 454H573" stroke-width=".54" opacity=".68"/>
+
+  <!-- Tall glazing, recessed track and linen curtain -->
+  <path d="M511 114 604 49V416L511 358Z" fill="#f3f0e8" fill-opacity=".74" stroke-width="1.7"/>
+  <path d="M511 119 604 55M511 349 604 404M511 355 604 411M544 91V378H548V89M586 62V403H591V58M600 54V411"/>
+  <path d="M558 132 574 97M554 155 569 122M569 262 582 233M536 230 541 219M558 290 582 235" stroke-width=".9" opacity=".53"/>
+  <path d="M512 110 537 92Q541 186 534 283L541 377Q532 375 528 370L520 372L506 366Q513 260 512 110Z" fill="#e7e1d5"/>
+  <path d="M517 107Q520 261 512 366M522 104Q515 275 521 372M528 100Q524 248 528 370M533 96Q528 226 535 373" stroke-width=".82"/>
+
+  <!-- Travertine hearth -->
+  <path d="M35 49 116 105V366L35 416Z" fill="#d7c8b3" stroke-width="1.7"/>
+  <path d="M35 49 116 105V366L35 416Z" fill="url(#stone)" stroke-width=".8"/>
+  <path d="M35 141 116 175M35 230 116 240M35 333 116 324M99 94V373" stroke-width=".82"/>
+  <path d="M35 272 103 274V336L35 363Z" fill="#7b7569" stroke-width="1.7"/>
+  <path d="M35 279 95 280V332L35 354Z" fill="url(#linen)" stroke="#d3c7b5" stroke-width=".9"/>
+  <path d="M35 348 95 327M36 352 96 331M44 344q5-7 3-14 3 2 3 8t7-22q7 8 4 21l8-10 3 4 4-14 5 13" stroke="#e9ddc9" stroke-width=".86"/>
+  <path d="M116 105 129 114V358L116 366Z" fill="url(#linen)"/>
+
+  <!-- Low vessel and olive boughs -->
+  <path d="M143 283Q147 299 133 304Q120 308 123 330L130 359Q147 364 162 359L169 330Q171 309 159 304Q145 299 151 283Z" fill="#b9ac96" stroke-width="1.4"/>
+  <ellipse cx="147" cy="283" rx="9" ry="2.1" fill="#80725e"/>
+  <path d="M125 319Q147 325 166 319M129 346Q148 350 164 346M132 354Q147 358 162 354M143 283l-4-44-13-28-3-31M148 283l-1-40 20-34 7-49M149 274l26-37 33-15 17-17M140 283l-16-31-18-8"/>
+  <g stroke-width=".96">
+    <use href="#olive" transform="translate(126 211) rotate(-23) scale(.8)"/>
+    <use href="#olive" transform="translate(126 211) rotate(25) scale(.66)"/>
+    <use href="#olive" transform="translate(138 238) rotate(-60) scale(.7)"/>
+    <use href="#olive" transform="translate(166 211) rotate(-31) scale(.7)"/>
+    <use href="#olive" transform="translate(169 198) rotate(31) scale(.85)"/>
+    <use href="#olive" transform="translate(173 172) rotate(-12) scale(.99)"/>
+    <use href="#olive" transform="translate(152 232) rotate(45) scale(.65)"/>
+    <use href="#olive" transform="translate(179 235) rotate(5) scale(.59)"/>
+    <use href="#olive" transform="translate(208 222) rotate(76) scale(.73)"/>
+    <use href="#olive" transform="translate(225 205) rotate(37) scale(.64)"/>
+    <use href="#olive" transform="translate(109 245) rotate(-45) scale(.65)"/>
+  </g>
+
+  <!-- Continuous modular sofa -->
+  <path d="M173 304Q176 290 195 290H221Q223 282 238 282H416Q429 282 433 290H455Q476 290 478 304L487 357V377Q480 383 465 381H188Q166 381 165 373V353Z" fill="#ede9df" stroke-width="1.7"/>
+  <path d="M169 371Q205 375 209 364V334Q210 325 218 323H433Q446 323 446 337V365Q447 377 485 372M219 292 211 328M433 292 445 329M293 283V323M364 283V323M289 324 286 378M364 324 368 378"/>
+  <path d="M210 336Q214 331 224 331H432Q442 331 446 336M208 351Q219 357 286 354Q334 357 368 354Q422 357 446 351M167 349Q188 339 209 349M446 349Q467 339 485 349"/>
+  <path d="M212 361H441M209 366H443M176 378H482M221 296Q228 286 239 286H414Q425 286 432 296" stroke-width=".65"/>
+  <use href="#cushion" transform="translate(227 330) rotate(-8)"/>
+  <use href="#cushion" transform="translate(250 329) rotate(-4) scale(.88)"/>
+  <use href="#cushion" transform="translate(422 330) scale(-1 1) rotate(-8)"/>
+
+  <!-- Two shallow pendant shades -->
+  <path d="M494 58V160M439 86V208" stroke-width="1.3"/>
+  <path d="M440 168Q445 152 494 152Q544 152 550 168Q546 176 494 177Q446 177 440 168Z" fill="#bfa984"/>
+  <ellipse cx="495" cy="169" rx="51" ry="6.8" fill="#ebe0cb"/>
+  <path d="M408 211Q413 202 440 202Q469 202 472 211Q464 217 439 217Q414 217 408 211Z" fill="#bfa984"/>
+  <ellipse cx="440" cy="212" rx="29" ry="3.6" fill="#ebe0cb"/>
+
+  <!-- Tubular chair -->
+  <path d="M519 377 534 307Q537 302 545 304L588 312 568 398 517 394Z" fill="#bbab93"/>
+  <path d="M522 377 537 311 584 317 565 394M534 308 586 315"/>
+  <path d="M475 373Q509 355 554 359L574 372 547 401 480 392Z" fill="#cabbab" stroke-width="1.45"/>
+  <path d="M475 374Q518 370 556 380L546 399M490 391 528 421M551 398 571 412"/>
+  <g stroke-width="3.7">
+    <path id="tube" d="M534 339 480 348Q473 349 474 359L477 402Q477 410 486 411L531 413M577 361 529 354Q522 353 522 362L526 425Q527 432 537 432L574 431Q585 430 584 420L577 361"/>
+  </g>
+  <use href="#tube" stroke="#e4dcce" stroke-width="1.2"/>
+
+  <!-- Coffee table, books and shallow bowl -->
+  <path d="M206 377H424L454 407V439H183V407Z" fill="#d4c2aa" stroke-width="1.7"/>
+  <path d="M183 407H454V439H183ZM206 377H424L454 407H183Z" fill="url(#stone)"/>
+  <path d="M186 410H451M192 439V442H446V439M211 381H417" stroke-width=".85"/>
+  <path d="M224 385H266L271 391V397H217V391Z" fill="#ebe8df"/>
+  <path d="M217 391H271M218 394H270M222 388H267"/>
+  <path d="M382 384H414L424 392V399H372V392Z" fill="#ece7df"/>
+  <path d="M372 392H424M373 395H423M377 389H420"/>
+  <path d="M285 376Q292 397 320 397Q349 397 355 376Z" fill="#a99982" stroke-width="1.35"/>
+  <ellipse cx="320" cy="376" rx="35" ry="4.3" fill="#71695b"/>
+</svg>
