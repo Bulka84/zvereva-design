@@ -533,7 +533,13 @@ h2,h3,.signature {
 .about-text p { max-width: 46ch }
 .about-text .line { margin-top: clamp(20px,2vw,36px) }
 /* One registered plane keeps the drawing and every finish in the same crop. */
-.process { --focus: .5; background: var(--bg) }
+/* Only the plane moves. Don't invalidate every image when the crop changes. */
+@property --focus {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: .5;
+}
+.process { background: var(--bg) }
 .process-frame {
   position: sticky;
   top: 0;
@@ -555,9 +561,12 @@ h2,h3,.signature {
   align-self: stretch;
   position: relative;
   overflow: hidden;
+  overflow: clip;
+  contain: paint;
   container-type: size;
 }
 .process-plane {
+  --focus: .5;
   position: absolute;
   top: 50%;
   width: 100%;
@@ -583,7 +592,8 @@ h2,h3,.signature {
 }
 .process-final { filter: saturate(.81) contrast(.96) }
 .is-nearby > img { will-change: transform }
-.process-plane.is-nearby > img { will-change: opacity }
+.process-plane.is-nearby { will-change: transform }
+.process-plane.is-nearby > img { will-change: opacity, transform }
 .process-steps {
   grid-area: steps;
   display: flex;
@@ -715,6 +725,10 @@ summary span + span {
 }
 .contacts { display: grid; grid-template-columns: 44% 56% }
 .contact-photo { position: relative; overflow: hidden; min-height: min(52vw,1020px) }
+/* The page drives these timelines. Crop the image without a nested scroll container. */
+@supports (animation-timeline: view()) and (overflow: clip) {
+  .project-image, .studio-photo, .contact-photo { overflow: clip }
+}
 .contact-photo img { position: absolute; inset: 0; object-position: 54% 42% }
 .contact-letter {
   margin: auto;

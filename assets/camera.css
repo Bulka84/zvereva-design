@@ -36,3 +36,47 @@
   .pictures video[data-camera] { --f: 84cqw }
   .hero.still .scene[data-camera] { animation-play-state: paused }
 }
+
+/* The portrait crop leaves less room for a pan. Move the still and the inline
+   clip as a single layer, with daylight independent of video playback. */
+@media (prefers-reduced-motion: no-preference) and (pointer: coarse),
+       (prefers-reduced-motion: no-preference) and (max-width: 1000px) {
+  .scene[data-camera="island"] {
+    --start: translate3d(.4%,0,0) scale(1.015);
+    --end: translate3d(-2.8%,-.9%,0) scale(1.102);
+    --daylight: linear-gradient(119deg, transparent 9%, #ffe1ab 32%, transparent 52%);
+  }
+  .scene[data-camera="bedside"] {
+    --start: translate3d(2.6%,.7%,0) scale(1.10);
+    --end: translate3d(-.5%,0,0) scale(1.016);
+    --daylight: radial-gradient(ellipse 52% 38% at 82% 55%, #ffebc5, transparent);
+  }
+  .scene[data-camera="living"] {
+    --start: translate3d(-.6%,.3%,0) scale(1.022);
+    --end: translate3d(3%,-1%,0) scale(1.099);
+    --daylight: linear-gradient(147deg, transparent 36%, #ffdaa0 60%, transparent 74%);
+  }
+  @keyframes mobile-camera {
+    from { transform: var(--start) }
+    to { transform: var(--end) }
+  }
+  @keyframes window-light {
+    0% { opacity: 0; transform: translate3d(-12%,3%,0) }
+    48% { opacity: .15 }
+    100% { opacity: 0; transform: translate3d(12%,-3%,0) }
+  }
+  .scene:is(.active, .previous)[data-camera] {
+    animation-name: mobile-camera;
+    animation-iteration-count: infinite;
+    animation-direction: alternate;
+  }
+  .scene:is(.active, .previous)[data-camera]::after {
+    content: '';
+    position: absolute;
+    inset: -5% -14%;
+    background: var(--daylight);
+    pointer-events: none;
+    animation: window-light clamp(5s, var(--interval, 7s), 10s) ease-in-out infinite alternate;
+    animation-play-state: inherit;
+  }
+}

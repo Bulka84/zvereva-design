@@ -57,11 +57,14 @@ function syncMotion(playing) {
   const poster = posters[current];
   const key = portrait.matches ? 'mobileLoop' : 'loop';
   const src = !reduced.matches && !navigator.connection?.saveData && scene.dataset[key];
-  const lens = src && scene.dataset[portrait.matches ? 'mobileLens' : 'lens'];
+  // The lens belongs to the photograph. A blocked or missing movie must not
+  // disable the camera or the daylight on the original, full-size still.
+  const lens = !reduced.matches && scene.dataset[portrait.matches ? 'mobileLens' : 'lens'];
+  const loaded = poster.complete && poster.naturalWidth > 0;
   if (!lens) delete scene.dataset.camera;
   else if (scene.dataset.camera !== lens) scene.dataset.camera = lens;
-  hero.classList.toggle('still', !playing);
-  if (pauseButton) pauseButton.hidden = reduced.matches || (slides.length === 1 && !src);
+  hero.classList.toggle('still', !playing || !loaded);
+  if (pauseButton) pauseButton.hidden = reduced.matches || (slides.length === 1 && !src && !lens);
   let film = scene.querySelector('video');
   if (film && film.getAttribute('src') !== src) {
     releaseFilm(film);
@@ -69,25 +72,24 @@ function syncMotion(playing) {
   }
   if (!src) return;
   if (!playing) return film?.pause();
-  if (!poster.complete || !poster.naturalWidth) return;
+  if (!loaded) return;
   if (!film) {
     film = document.createElement('video');
     film.muted = film.defaultMuted = film.loop = film.playsInline = true;
     film.disablePictureInPicture = true;
     film.setAttribute('aria-hidden', 'true');
-    film.addEventListener('playing', () => film.classList.add('ready'), { once: true });
+    film.addEventListener('playing', () => film.classList.add('ready'));
     film.addEventListener('error', () => {
-      if (!film.isConnected) return;
-      if (scene.dataset.loop === src) delete scene.dataset.loop;
-      if (scene.dataset.mobileLoop === src) delete scene.dataset.mobileLoop;
-      releaseFilm(film);
-      if (scene === slides[current]) syncMotion(canPlay());
+      // Allow another attempt on the next visit to this slide.
+      if (film.isConnected) releaseFilm(film);
     });
     scene.append(film);
     film.src = src;
   }
-  // A browser may block autoplay even for a muted video, e.g. in low-power mode.
-  if (film.paused) film.play().catch(() => {});
+  if (film.paused) film.play().catch(() => {
+    // Keep the poster visible if autoplay was refused, including after a tab switch.
+    if (film.paused) film.classList.remove('ready');
+  });
 }
 
 function scheduleSlide() {
@@ -155,7 +157,14 @@ if (pauseButton) {
     pauseButton.setAttribute('aria-label', paused ? 'Пуск автопоказа' : 'Пауза в автопоказе');
     scheduleSlide();
   });
-  document.addEventListener('visibilitychange', scheduleSlide);
+  function resumePage() {
+    pressing = false;
+    scheduleSlide();
+  }
+  document.addEventListener('visibilitychange', resumePage);
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) resumePage();
+  });
   document.addEventListener('close', scheduleSlide, true);
   hero.addEventListener('pointerdown', event => {
     pressing = true;
@@ -393,9 +402,25 @@ if ('IntersectionObserver' in window) {
   if (matchMedia('(pointer: coarse)').matches) {
     const pictures = new IntersectionObserver(entries => {
       for (const { target, isIntersecting } of entries) {
-        target.classList.toggle('is-nearby', isIntersecting);
+        if (target !== hero) target.classList.toggle('is-nearby', isIntersecting);
+        if (!isIntersecting) continue;
+        // WebKit can evict decoded pixels offscreen. Prepare them on the way
+        // back as well, once per source even for the four material passes.
+        const sources = new Set();
+        const images = target === hero ? [posters[current]] : target.querySelectorAll('img');
+        for (const img of images) {
+          if (img.loading === 'lazy') {
+            img.decoding = 'async';
+            img.loading = 'eager';
+          }
+          const src = img.currentSrc || img.src;
+          if (sources.has(src)) continue;
+          sources.add(src);
+          img.decode().catch(() => {});
+        }
       }
-    }, { rootMargin: '600px 0px' });
+    }, { rootMargin: '500px 0px' });
+    pictures.observe(hero);
     document.querySelectorAll('.project-image, .detail-photo, .studio-photo, .contact-photo, .process-plane')
       .forEach(element => pictures.observe(element));
   }
