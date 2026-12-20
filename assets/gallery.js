@@ -502,6 +502,70 @@ function createGallery(viewer) {
   return showProject;
 }
 
+// One floating thumbnail for the entire plan, including its numbered buttons.
+function bindRoomPreview(rooms) {
+  const preview = document.createElement('div');
+  preview.className = 'room-preview';
+  preview.setAttribute('aria-hidden', 'true');
+  floorPlan.append(preview);
+  const gap = 24, edge = 12;
+  let current, timer, frame, x, y, width, height, preferLeft, anchorY;
+
+  function position() {
+    frame = null;
+    const useLeft = x + gap + width > innerWidth - edge || (preferLeft && x - gap - width >= edge);
+    const left = useLeft ? x - gap - width : x + gap;
+    const top = Math.min(innerHeight - height - edge, y - anchorY);
+    preview.style.transform = `translate3d(${Math.max(edge, left)}px,${Math.max(edge, top)}px,0)`;
+  }
+  function hide() {
+    if (!current) return;
+    current = null;
+    clearTimeout(timer);
+    cancelAnimationFrame(frame);
+    frame = null;
+    preview.classList.remove('visible');
+  }
+  async function show(room) {
+    const image = planThumbnail(room.thumb);
+    try { await image.decode(); } catch { return; }
+    if (room !== current || !floorPlan.open) return;
+    preview.replaceChildren(image);
+    width = preview.offsetWidth;
+    height = preview.offsetHeight;
+    // Choose an anchor on entry so the preview won't jump across the cursor.
+    const map = room.zone.ownerSVGElement.getBoundingClientRect();
+    preferLeft = room.zone.getBoundingClientRect().right + width + gap > map.right;
+    const number = room.marker.getBoundingClientRect();
+    anchorY = height / 2;
+    if (y < number.top && y > height + edge) anchorY = height;
+    if (y > number.bottom && y + height < innerHeight - edge) anchorY = 0;
+    position();
+    preview.classList.add('visible');
+  }
+  floorPlan.addEventListener('pointermove', event => {
+    if (event.pointerType !== 'mouse' || event.buttons) return hide();
+    const hit = event.target.closest('[data-zone], .room-number');
+    const room = hit && rooms.get(hit.dataset.zone || hit.dataset.room);
+    if (!room) return hide();
+    x = event.clientX;
+    y = event.clientY;
+    if (current !== room) {
+      hide();
+      current = room;
+      // Skip rooms crossed in passing. Moving over the number keeps the same preview.
+      timer = setTimeout(() => show(room), 100);
+    } else if (!frame && preview.classList.contains('visible')) {
+      frame = requestAnimationFrame(position);
+    }
+  });
+  for (const type of ['pointerleave', 'pointerdown', 'pointercancel', 'keydown', 'scroll', 'change', 'close']) {
+    floorPlan.addEventListener(type, hide);
+  }
+  window.addEventListener('blur', hide);
+  window.addEventListener('resize', hide);
+}
+
 (() => {
   const showProject = createGallery($('.viewer:not(.room-viewer)'));
   document.querySelectorAll('a[data-project][data-photo]').forEach(link => {
@@ -522,6 +586,7 @@ function createGallery(viewer) {
 
   const showRoom = createGallery($('.room-viewer'));
   const furniture = $('.furniture');
+  const previews = new Map();
   let hovered, focused;
   let highlighted = [];
   function highlightRoom() {
@@ -541,6 +606,8 @@ function createGallery(viewer) {
       info: floor + ' · ' + row.lastElementChild.textContent,
       photos: galleryPhotos(template)
     };
+    const thumb = room.photos[0]?.thumb;
+    if (thumb) previews.set(row.dataset.room, { zone, marker, thumb });
     const parts = [zone, marker, row];
     for (const part of parts) {
       part.addEventListener('pointerenter', event => {
@@ -578,4 +645,5 @@ function createGallery(viewer) {
       });
     }
   }
+  bindRoomPreview(previews);
 })();

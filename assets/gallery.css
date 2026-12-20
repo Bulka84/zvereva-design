@@ -40,6 +40,32 @@
   object-fit: contain;
   object-position: center bottom;
 }
+.room-preview {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity .1s ease-out, visibility 0s .1s;
+}
+.room-preview img {
+  width: auto;
+  height: auto;
+  max-width: min(34vw,184px);
+  max-height: min(24vh,184px);
+  border: 3px solid var(--ivory);
+  box-shadow: 0 6px 22px #32271b30;
+  transform: translateY(4px) scale(.975);
+  transition: transform .24s var(--ease);
+}
+.room-preview.visible {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity .2s ease-out;
+}
+.room-preview.visible img { transform: none }
 @keyframes preview-in {
   from { opacity: 0; transform: translateY(6px) }
 }

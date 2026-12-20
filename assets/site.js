@@ -557,6 +557,17 @@ function suggestBrief(text) {
 const floorPlan = $('.floor-plan');
 const floorOptions = [...floorPlan.querySelectorAll('input[name="floor"]')];
 const planPreviews = new Map();
+function planThumbnail(thumb) {
+  if (!planPreviews.has(thumb)) {
+    const image = new Image();
+    image.alt = '';
+    image.fetchPriority = 'low';
+    image.onerror = () => planPreviews.delete(thumb);
+    image.src = thumb;
+    planPreviews.set(thumb, image);
+  }
+  return planPreviews.get(thumb);
+}
 function selectFloor() {
   for (const option of floorOptions) {
     const layout = document.getElementById(option.getAttribute('aria-controls'));
@@ -565,12 +576,7 @@ function selectFloor() {
     // Warm only the first thumbnail for each room on the selected floor.
     for (const template of layout.querySelectorAll('.room-photos')) {
       const { thumb } = template.content.querySelector('img').dataset;
-      if (!thumb || planPreviews.has(thumb)) continue;
-      const image = new Image();
-      image.fetchPriority = 'low';
-      image.onerror = () => planPreviews.delete(thumb);
-      image.src = thumb;
-      planPreviews.set(thumb, image);
+      if (thumb) planThumbnail(thumb);
     }
   }
   floorPlan.scrollTop = 0;
