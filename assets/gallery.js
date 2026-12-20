@@ -522,8 +522,18 @@ function createGallery(viewer) {
 
   const showRoom = createGallery($('.room-viewer'));
   const furniture = $('.furniture');
+  let hovered, focused;
+  let highlighted = [];
+  function highlightRoom() {
+    const next = hovered || focused || [];
+    if (next === highlighted) return;
+    for (const part of highlighted) part.classList.remove('paired');
+    for (const part of next) part.classList.add('paired');
+    highlighted = next;
+  }
   for (const row of floorPlan.querySelectorAll('.room-name[data-room]')) {
     const marker = floorPlan.querySelector('.room-number[data-room="' + row.dataset.room + '"]');
+    const zone = floorPlan.querySelector('[data-zone="' + row.dataset.room + '"]');
     const template = row.nextElementSibling;
     const floor = row.closest('ol').getAttribute('aria-label');
     const room = {
@@ -531,15 +541,34 @@ function createGallery(viewer) {
       info: floor + ' · ' + row.lastElementChild.textContent,
       photos: galleryPhotos(template)
     };
-    for (const button of [marker, row]) {
-      const pair = button === marker ? row : marker;
-      const highlight = () => pair.classList.toggle('paired', button.matches(':focus-visible') ||
-        (matchMedia('(hover: hover)').matches && button.matches(':hover')));
-      for (const type of ['pointerenter', 'pointerleave', 'focus', 'blur']) {
-        button.addEventListener(type, highlight);
+    const parts = [zone, marker, row];
+    for (const part of parts) {
+      part.addEventListener('pointerenter', event => {
+        if (event.pointerType === 'touch') return;
+        hovered = parts;
+        highlightRoom();
+      });
+      part.addEventListener('pointerleave', () => {
+        if (hovered === parts) hovered = null;
+        highlightRoom();
+      });
+      // Some browsers make SVG paths tabbable when they have focus listeners.
+      if (part !== zone) {
+        part.addEventListener('focus', () => {
+          if (!part.matches(':focus-visible')) return;
+          hovered = null;
+          focused = parts;
+          highlightRoom();
+        });
+        part.addEventListener('blur', () => {
+          focused = null;
+          highlightRoom();
+        });
       }
-      button.addEventListener('click', event => {
-        button.focus({preventScroll: true});
+      part.addEventListener('click', event => {
+        // The contour extends the button's hit area without another tab stop.
+        const opener = part === zone ? marker : part;
+        opener.focus({preventScroll: true});
         if (room.photos.length) {
           showRoom(room, null, event.detail > 0);
         } else {

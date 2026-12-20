@@ -906,14 +906,33 @@ dialog::backdrop { background: #43433c52 }
   container-type: inline-size;
 }
 .floor-figure img { width: 100%; height: auto }
+.room-map {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.room-map path {
+  pointer-events: visibleFill;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  fill: #b39366;
+  fill-opacity: .3;
+  stroke: var(--accent);
+  stroke-opacity: .75;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  opacity: 0;
+  transition: opacity .18s ease-out;
+}
+.room-map path:is(.paired,:active) { opacity: 1 }
 .room-number {
   position: absolute;
   transform: translate(-50%,-50%);
-  width: 44px;
-  width: min(44px,13cqw);
-  aspect-ratio: 1;
   display: grid;
-  place-items: center;
+  border-radius: 50%;
   font-variant-numeric: lining-nums;
 }
 .room-number span {
@@ -932,7 +951,7 @@ dialog::backdrop { background: #43433c52 }
   transition: background .2s, color .2s, transform .25s var(--ease);
 }
 .room-number:disabled span { border: none; background: none }
-.room-number:is(:focus-visible,.paired) span, .room-number:enabled:active span {
+.room-number.paired span, .room-number:enabled:active span {
   background: var(--accent);
   color: var(--ivory);
   transform: scale(1.09);
@@ -961,12 +980,9 @@ dialog::backdrop { background: #43433c52 }
 .room-name::before { counter-increment: room; content: counter(room); color: var(--muted) }
 .room-name small { margin-left: .8em; color: var(--muted); font-size: .76em; white-space: nowrap }
 .room-name span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap }
-.room-name:is(:focus-visible,.paired) { color: var(--accent); text-decoration: underline; text-underline-offset: .24em; text-decoration-thickness: 1px }
+.room-name.paired { color: var(--accent) }
+.room-name.paired span:first-child { text-decoration: underline; text-underline-offset: .24em; text-decoration-thickness: 1px }
 .floor-layout button:disabled { cursor: default }
-@media (hover: hover) and (pointer: fine) {
-  .room-number:enabled:hover span { background: var(--accent); color: var(--ivory); transform: scale(1.09) }
-  .room-name:enabled:hover { color: var(--accent); text-decoration: underline; text-underline-offset: .24em; text-decoration-thickness: 1px }
-}
 .furniture { width: min(94vw,930px); padding: 0 min(4vw,48px) min(4vw,48px) }
 .sketch-content { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 4vw }
 .sketch-content svg { width: 100%; max-height: 68svh }
