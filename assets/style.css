@@ -910,6 +910,7 @@ dialog::backdrop { background: #43433c52 }
   display: flex;
   align-items: center;
   min-height: 44px;
+  touch-action: manipulation;
   cursor: pointer;
   color: var(--muted);
   -webkit-tap-highlight-color: transparent;
@@ -935,6 +936,12 @@ dialog::backdrop { background: #43433c52 }
 .floor-layout { display: contents }
 .floor-layout > * { transition: opacity .24s ease }
 .floor-layout[inert] > * { opacity: 0; visibility: hidden; transition: none }
+@media (pointer: coarse) {
+  .floor-layout > * { transition-timing-function: var(--ease) }
+  /* The inactive floor is hidden by visibility. Start its fade with the
+     lines already visible, without painting both plans over each other. */
+  .floor-layout[inert] > * { opacity: .16 }
+}
 .floor-figure {
   grid-row: 1 / 3;
   grid-column: 1;

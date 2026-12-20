@@ -558,7 +558,8 @@ function suggestBrief(text) {
   }
 }
 const floorPlan = $('.floor-plan');
-const planSections = [...floorPlan.querySelectorAll('[data-plan]')];
+const planSections = new Map([...floorPlan.querySelectorAll('[data-plan]')]
+  .map(section => [section.dataset.plan, section]));
 const thumbnails = new Map();
 function galleryThumbnail(thumb) {
   if (!thumbnails.has(thumb)) {
@@ -580,29 +581,69 @@ function takeThumbnail(thumb) {
   image.fetchPriority = 'auto';
   return image;
 }
+// Start the actual vector drawings before the dialog becomes visible. The
+// project gallery reuses its plan link, so resolve its current key each time.
+function prepareDrawings(link) {
+  if (navigator.connection?.saveData) return;
+  const section = planSections.get(link.dataset.openPlan);
+  if (!section) return;
+  for (const image of section.querySelectorAll('.floor-figure img[loading="lazy"]')) {
+    image.loading = 'eager';
+    image.decode().catch(() => {});
+  }
+}
+const nearbyPlans = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
+  for (const entry of entries) {
+    if (entry.isIntersecting) prepareDrawings(entry.target);
+  }
+}, { rootMargin: '500px 0px' }) : null;
+
+function warmRoomPhotos(layout) {
+  if (!floorPlan.open || layout.closest('[hidden], [inert]')) return;
+  for (const template of layout.querySelectorAll('.room-photos')) {
+    const { thumb } = template.content.querySelector('img').dataset;
+    if (thumb) galleryThumbnail(thumb);
+  }
+}
 function selectFloor(section) {
   const selected = section.querySelector('input[name="floor"]:checked')?.getAttribute('aria-controls');
   for (const layout of section.querySelectorAll('.floor-layout')) {
-    layout.inert = Boolean(selected && layout.id !== selected);
-    if (layout.inert || navigator.connection?.saveData) continue;
-    // Warm only the first thumbnail for each room on the selected floor.
-    for (const template of layout.querySelectorAll('.room-photos')) {
-      const { thumb } = template.content.querySelector('img').dataset;
-      if (thumb) galleryThumbnail(thumb);
-    }
+    const inactive = Boolean(selected && layout.id !== selected);
+    if (layout.inert !== inactive) layout.inert = inactive;
+    if (inactive || navigator.connection?.saveData) continue;
+    // Let the floor paint before fetching room previews. A quick switch or
+    // close should not start work for a floor that is no longer visible.
+    requestAnimationFrame(() => requestAnimationFrame(() => warmRoomPhotos(layout)));
   }
-  floorPlan.scrollTop = 0;
 }
-floorPlan.addEventListener('change', event => selectFloor(event.target.closest('[data-plan]')));
+// Reset while the plan still has a scroll box, before closing or switching.
+// Doing this just after showModal forces Safari to lay out the entire plan.
+function resetPlanScroll() {
+  if (!floorPlan.querySelector('.room-viewer[open]')) floorPlan.scrollTop = 0;
+}
+floorPlan.addEventListener('submit', resetPlanScroll);
+floorPlan.addEventListener('cancel', resetPlanScroll);
+floorPlan.addEventListener('change', event => {
+  resetPlanScroll();
+  selectFloor(event.target.closest('[data-plan]'));
+});
 document.querySelectorAll('[data-open-plan]').forEach(link => {
   link.setAttribute('aria-haspopup', 'dialog');
+  nearbyPlans?.observe(link);
+  link.addEventListener('pointerdown', () => prepareDrawings(link), { passive: true });
   link.addEventListener('click', event => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    const section = planSections.find(item => item.dataset.plan === link.dataset.openPlan);
+    const section = planSections.get(link.dataset.openPlan);
     if (!section) return;
     event.preventDefault();
     link.focus({ preventScroll: true });
-    for (const item of planSections) item.hidden = item !== section;
+    // On touch, avoid focusing a clipped radio and scrolling it into view
+    // while Safari is still laying out the dialog.
+    const touch = matchMedia('(pointer: coarse)').matches;
+    for (const item of planSections.values()) {
+      item.hidden = item !== section;
+      item.querySelector('form .close').autofocus = touch && item === section;
+    }
     floorPlan.setAttribute('aria-label', section.getAttribute('aria-label'));
     section.querySelector('form').reset();
     selectFloor(section);
