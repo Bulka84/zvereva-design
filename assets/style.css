@@ -854,7 +854,7 @@ dialog::backdrop { background: #43433c52 }
   max-height: 94svh;
   padding: 0 min(4vw,58px) clamp(22px,3vw,48px);
 }
-.floor-plan form {
+.floor-plan form,.furniture form {
   position: sticky;
   top: 0;
   display: flex;
@@ -864,7 +864,7 @@ dialog::backdrop { background: #43433c52 }
   z-index: 1;
   padding-block: clamp(5px,1.3vw,16px);
 }
-.floor-plan .close { font-size: 16px; min-height: 44px }
+.floor-plan .close,.furniture .close { font-size: 16px; min-height: 44px }
 .floor-switch { display: flex; gap: clamp(16px,2.4vw,36px); font-size: clamp(16px,1.45vw,22px) }
 .floor-switch label {
   position: relative;
@@ -873,6 +873,7 @@ dialog::backdrop { background: #43433c52 }
   min-height: 44px;
   cursor: pointer;
   color: var(--muted);
+  -webkit-tap-highlight-color: transparent;
 }
 .floor-switch span::after {
   content: '';
@@ -901,54 +902,104 @@ dialog::backdrop { background: #43433c52 }
   grid-column: 1;
   place-self: center;
   width: min(100%,calc((94svh - 126px) * 8 / 7));
+  position: relative;
+  container-type: inline-size;
+}
+.floor-figure img { width: 100%; height: auto }
+.room-number {
+  position: absolute;
+  transform: translate(-50%,-50%);
+  width: 44px;
+  width: min(44px,13cqw);
+  aspect-ratio: 1;
   display: grid;
+  place-items: center;
+  font-variant-numeric: lining-nums;
 }
-.floor-figure > * { grid-area: 1 / 1; width: 100%; height: auto }
-.floor-figure svg { font: 580 27px var(--reading-font); font-variant-numeric: lining-nums; text-anchor: middle; fill: var(--text) }
-.floor-figure text { paint-order: stroke; stroke: var(--bg); stroke-width: 2px }
-@media (max-width: 920px) {
-  .floor-figure svg { font-size: 34px }
+.room-number span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  width: clamp(22px,5.4cqw,35px);
+  aspect-ratio: 1;
+  background: var(--ivory);
+  color: var(--text);
+  border: 1px solid #73604aa6;
+  border-radius: 50%;
+  font-size: clamp(14px,3cqw,20px);
+  font-weight: 580;
+  line-height: 1;
+  transition: background .2s, color .2s, transform .25s var(--ease);
 }
-.floor-plans h2 { grid-area: 1 / 2; align-self: end; font-size: clamp(38px,3.8vw,56px) }
+.room-number:disabled span { border: none; background: none }
+.room-number:is(:focus-visible,.paired) span, .room-number:enabled:active span {
+  background: var(--accent);
+  color: var(--ivory);
+  transform: scale(1.09);
+}
+.floor-guide { grid-area: 1 / 2; align-self: end }
+.floor-guide h2 { font-size: clamp(38px,3.8vw,56px) }
+.floor-guide p { color: var(--muted); font-size: 15px; margin-top: 12px; text-wrap: balance }
 .floor-rooms {
   grid-area: 2 / 2;
   display: grid;
-  margin: 26px 0 0;
+  margin: 18px 0 0;
   padding: 0;
   counter-reset: room;
   font-size: clamp(16px,1.36vw,21px);
 }
-.floor-rooms li {
+.floor-rooms li { display: grid; border-top: 1px solid var(--rule) }
+.room-name {
   display: grid;
   grid-template-columns: 1.45em 1fr auto;
   gap: .45em;
   align-content: center;
   align-items: baseline;
   padding-block: .37em;
-  border-top: 1px solid var(--rule);
+  transition: color .2s;
 }
-.floor-rooms li::before { counter-increment: room; content: counter(room); color: var(--muted) }
-.floor-rooms span { font-variant-numeric: tabular-nums; white-space: nowrap }
+.room-name::before { counter-increment: room; content: counter(room); color: var(--muted) }
+.room-name small { margin-left: .8em; color: var(--muted); font-size: .76em; white-space: nowrap }
+.room-name span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap }
+.room-name:is(:focus-visible,.paired) { color: var(--accent); text-decoration: underline; text-underline-offset: .24em; text-decoration-thickness: 1px }
+.floor-layout button:disabled { cursor: default }
+@media (hover: hover) and (pointer: fine) {
+  .room-number:enabled:hover span { background: var(--accent); color: var(--ivory); transform: scale(1.09) }
+  .room-name:enabled:hover { color: var(--accent); text-decoration: underline; text-underline-offset: .24em; text-decoration-thickness: 1px }
+}
+.furniture { width: min(94vw,930px); padding: 0 min(4vw,48px) min(4vw,48px) }
+.sketch-content { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 4vw }
+.sketch-content svg { width: 100%; max-height: 68svh }
+.sketch-content h2 { font-size: clamp(38px,4vw,64px) }
+.sketch-content p:first-of-type { margin: 8px 0 18px; color: var(--muted); font-size: 15px }
+@media (max-width: 700px) and (orientation: portrait) {
+  .sketch-content { grid-template-columns: 1fr; padding-bottom: 12px }
+  .sketch-content svg { max-height: 47svh }
+  .sketch-content p { line-height: 1.35 }
+}
 @media (max-width: 760px) {
   .floor-plans { grid-template-columns: minmax(0,1fr) }
   .floor-figure { grid-row: 1; width: min(100%,480px) }
+  .floor-guide { grid-area: 2 / 1; text-align: center }
+  .floor-guide p { font-size: 14px; margin-top: 6px }
   .floor-plans h2 { display: none }
-  .floor-rooms { grid-column: 1; margin-top: 14px }
-  .floor-rooms li { padding-block: .3em }
+  .floor-rooms { grid-area: 3 / 1; margin-top: 10px }
+  .room-name { padding-block: .3em; min-height: 40px }
 }
 @media (max-height: 740px) {
   .floor-plan { padding-bottom: 10px }
   .floor-rooms { margin-top: 14px; font-size: 15px }
-  .floor-rooms li { padding-block: .2em; line-height: 1.28 }
+  .room-name { padding-block: .2em; line-height: 1.28; min-height: 0 }
 }
 @media (max-width: 760px) and (max-height: 740px) {
+  .floor-guide { display: none }
   .floor-rooms { margin-top: 6px }
 }
 @media (min-width: 568px) and (max-height: 520px) {
   .floor-plan { width: min(94vw,210svh); padding: 0 3vw 2svh }
   .floor-plan form { padding-block: 0 }
   .floor-plans { grid-template-columns: minmax(0,1.4fr) minmax(226px,1fr); column-gap: 2vw }
-  .floor-plans h2 { display: none }
+  .floor-guide { display: none }
   .floor-figure { grid-row: 1; width: min(100%,calc((91svh - 50px) * 8 / 7)) }
   .floor-rooms { grid-area: 1 / 2; margin: 0; font-size: 14px }
 }

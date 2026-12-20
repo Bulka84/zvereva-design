@@ -1,17 +1,20 @@
 'use strict';
 
-(() => {
-  const viewer = $('.viewer');
-  const stage = $('.view-stage');
-  let photo = $('.view-image');
-  const overlay = $('.view-ui');
-  const info = $('.view-info');
-  const discuss = $('.view-text a[href="#contacts"]');
-  const fit = $('.view-fit');
-  const galleryPager = $('.viewer .pager');
-  const album = $('.view-album');
-  const statusText = $('.view-status');
-  const title = $('#view-title');
+// A floor plan can already sit above an open project. Each dialog keeps its own
+// photo, navigation and animations so closing a room restores the previous view.
+function createGallery(viewer) {
+  const find = selector => viewer.querySelector(selector);
+  const stage = find('.view-stage');
+  let photo = find('.view-image');
+  const overlay = find('.view-ui');
+  const info = find('.view-info');
+  const details = find('#view-details');
+  const discuss = find('.view-text a[href="#contacts"]');
+  const fit = find('.view-fit');
+  const galleryPager = find('.pager');
+  const album = find('.view-album');
+  const statusText = find('.view-status');
+  const title = find('.view-heading h2');
   const preview = document.createElement('div');
   preview.className = 'view-preview';
   preview.setAttribute('aria-hidden', 'true');
@@ -20,7 +23,7 @@
   const easing = 'cubic-bezier(.22,.72,.24,1)';
   const touch = matchMedia('(pointer: coarse)');
   let galleryNumbers = [];
-  let selected = 0;
+  let project;
   let photoIndex = 0;
   let requestedIndex = 0;
   let requestId = 0;
@@ -85,8 +88,8 @@
     viewer.classList.toggle('expanded', open);
     info.setAttribute('aria-expanded', String(open));
     info.textContent = open ? 'Свернуть' : 'О проекте';
-    $('#view-details').hidden = !open;
-    $('.view-text').scrollTop = 0;
+    details.hidden = !open;
+    find('.view-text').scrollTop = 0;
     if (showWhole) framePhoto();
   }
 
@@ -100,7 +103,6 @@
     return 'translate3d(' + left + 'px,' + top + 'px,0) scale(' + scale + ')';
   }
   function framePhoto() {
-    const project = projects[selected];
     photo.width = photo.naturalWidth || project.photos[photoIndex].width;
     photo.height = photo.naturalHeight || project.photos[photoIndex].height;
     const bounds = stage.getBoundingClientRect();
@@ -119,8 +121,8 @@
       viewer.style.setProperty('--photo-margin', margin + 'px');
     } else if (showWhole) {
       // Keep the entire photograph clear of the captions and controls.
-      const top = $('.view-bar').getBoundingClientRect().bottom + 8;
-      const bottom = $('.view-text').getBoundingClientRect().top;
+      const top = find('.view-bar').getBoundingClientRect().bottom + 8;
+      const bottom = find('.view-text').getBoundingClientRect().top;
       bounds.y = top;
       bounds.height = Math.max(1, bottom - top);
     }
@@ -128,22 +130,37 @@
     fit.textContent = showWhole ? 'Заполнить экран' : 'Весь кадр';
   }
 
-  // Load the selected photo and its immediate neighbours.
+  // Only the main gallery preloads full-size neighbours.
   function imageFor(index) {
-    const item = projects[selected].photos[index];
+    const item = project.photos[index];
     if (!item.image) {
       const image = new Image();
       image.className = 'view-image';
       image.draggable = false;
       image.decoding = 'async';
       image.alt = item.alt;
-      if (index === originIndex && originPhoto?.currentSrc) {
+      if (!details && index === originIndex) {
+        image.style.backgroundImage = `url("${item.thumb}")`;
+      } else if (index === originIndex && originPhoto?.currentSrc) {
         image.style.backgroundImage = `url("${originPhoto.currentSrc}")`;
       }
-      image.onload = () => {
+      image.onload = async () => {
+        if (image.style.backgroundImage) {
+          // Keep the preview in place while the browser decodes the larger frame.
+          try { await image.decode(); } catch { return; }
+        }
         image.style.backgroundImage = '';
         if (viewer.open && image === photo) framePhoto();
       };
+      if (!details && index === originIndex) {
+        image.onerror = () => {
+          if (!viewer.open || image !== photo) return;
+          image.onerror = null;
+          image.src = item.thumb;
+          statusText.className = 'view-status error';
+          statusText.textContent = 'Не удалось загрузить полный размер. Открыта миниатюра.';
+        };
+      }
       image.src = item.src;
       item.image = image;
     }
@@ -155,25 +172,26 @@
     const active = galleryNumbers[photoIndex];
     statusText.className = 'view-status visually-hidden';
     statusText.textContent = active.getAttribute('aria-label');
-    if (total > 1) {
+    if (total > 1 && details) {
       imageFor((photoIndex + 1) % total);
       imageFor((photoIndex + total - 1) % total);
     }
   }
-  function renderProject(index, start) {
-    selected = index;
+  function renderProject(item, start) {
+    project = item;
     photoIndex = requestedIndex = start;
-    const project = projects[selected];
     photo = imageFor(start);
     photo.className = 'view-image';
     stage.replaceChildren(photo);
     title.textContent = project.title;
-    $('.view-meta').textContent = project.info;
-    $('#view-details p').textContent = project.description;
-    $('#view-details .plan-link').hidden = !project.hasPlan;
-    info.hidden = !project.description;
-    discuss.textContent = info.hidden ? 'Обсудить' : 'Обсудить похожий проект';
-    (info.hidden ? $('.view-heading') : $('#view-details')).append(discuss);
+    find('.view-meta').textContent = project.info;
+    if (details) {
+      find('#view-details p').textContent = project.description;
+      find('#view-details .plan-link').hidden = !project.hasPlan;
+      info.hidden = !project.description;
+      discuss.textContent = info.hidden ? 'Обсудить' : 'Обсудить похожий проект';
+      (info.hidden ? find('.view-heading') : details).append(discuss);
+    }
     galleryNumbers = project.photos.map((item, i) => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -196,7 +214,7 @@
     stage.classList.toggle('has-album', !album.hidden);
     album.scrollLeft = 0;
     updateAlbum();
-    detailsOpen(false);
+    if (details) detailsOpen(false);
     framePhoto();
   }
 
@@ -279,14 +297,14 @@
     return animation;
   }
 
-  function showProject(index, origin, animate, start = 0) {
+  function showProject(item, origin, animate, start = 0) {
     if (viewer.open) return;
     originPhoto = origin;
     originIndex = start;
     fitOverride = undefined;
     viewer.showModal();
     scheduleSlide();
-    renderProject(index, start);
+    renderProject(item, start);
     wake(animate);
     if (!animate || reduced.matches) return;
     const animation = travel(true);
@@ -298,6 +316,14 @@
     stopTravel();
     drag = null;
     viewer.close();
+    if (!details) {
+      stage.replaceChildren();
+      galleryPager.replaceChildren();
+      preview.replaceChildren();
+      for (const item of project.photos) item.image = null;
+      photo = null;
+      galleryNumbers = [];
+    }
     wake(false);
     closing = false;
   }
@@ -328,8 +354,8 @@
   window.addEventListener('resize', resizeViewer);
   reduced.addEventListener('change', resizeViewer);
   viewer.addEventListener('cancel', event => { event.preventDefault(); closeProject(); });
-  $('.viewer .close').addEventListener('click', closeProject);
-  info.addEventListener('click', () => detailsOpen($('#view-details').hidden));
+  find('.close').addEventListener('click', closeProject);
+  info?.addEventListener('click', () => detailsOpen(details.hidden));
   fit.addEventListener('click', event => {
     if (closing) return;
     const start = getComputedStyle(photo).transform;
@@ -364,7 +390,7 @@
     } catch {
       if (id !== requestId || closing) return;
       requestedIndex = photoIndex;
-      projects[selected].photos[next].image = null;
+      project.photos[next].image = null;
       statusText.className = 'view-status error';
       statusText.textContent = 'Не удалось загрузить фото. Нажмите на его номер ещё раз.';
       return;
@@ -469,6 +495,15 @@
     event.preventDefault();
     switchPhoto(requestedIndex + (event.key === 'ArrowRight' ? 1 : -1), false);
   });
+  discuss?.addEventListener('click', () => {
+    suggestBrief('Мне понравился проект «' + title.textContent + '». ');
+    finishClose();
+  });
+  return showProject;
+}
+
+(() => {
+  const showProject = createGallery($('.viewer:not(.room-viewer)'));
   document.querySelectorAll('a[data-project][data-photo]').forEach(link => {
     link.setAttribute('aria-haspopup', 'dialog');
     link.addEventListener('click', event => {
@@ -476,16 +511,42 @@
       event.preventDefault();
       link.focus({ preventScroll: true });
       const origin = link.querySelector('img.active') ?? link.querySelector('img');
-      showProject(Number(link.dataset.project), origin, event.detail > 0, Number(link.dataset.photo));
+      showProject(projects[Number(link.dataset.project)], origin, event.detail > 0, Number(link.dataset.photo));
     });
   });
   $('.caption').addEventListener('click', event => {
     const { project, photo: start } = slides[current].dataset;
     if (!projects[project]) return;
-    showProject(Number(project), null, event.detail > 0, Number(start));
+    showProject(projects[project], null, event.detail > 0, Number(start));
   });
-  discuss.addEventListener('click', () => {
-    suggestBrief('Мне понравился проект «' + title.textContent + '». ');
-    finishClose();
-  });
+
+  const showRoom = createGallery($('.room-viewer'));
+  const furniture = $('.furniture');
+  for (const row of floorPlan.querySelectorAll('.room-name[data-room]')) {
+    const marker = floorPlan.querySelector('.room-number[data-room="' + row.dataset.room + '"]');
+    const template = row.nextElementSibling;
+    const floor = row.closest('ol').getAttribute('aria-label');
+    const room = {
+      title: row.dataset.title,
+      info: floor + ' · ' + row.lastElementChild.textContent,
+      photos: galleryPhotos(template)
+    };
+    for (const button of [marker, row]) {
+      const pair = button === marker ? row : marker;
+      const highlight = () => pair.classList.toggle('paired', button.matches(':focus-visible') ||
+        (matchMedia('(hover: hover)').matches && button.matches(':hover')));
+      for (const type of ['pointerenter', 'pointerleave', 'focus', 'blur']) {
+        button.addEventListener(type, highlight);
+      }
+      button.addEventListener('click', event => {
+        button.focus({preventScroll: true});
+        if (room.photos.length) {
+          showRoom(room, null, event.detail > 0);
+        } else {
+          furniture.querySelector('.sketch-content').replaceChildren(template.content.cloneNode(true));
+          furniture.showModal();
+        }
+      });
+    }
+  }
 })();

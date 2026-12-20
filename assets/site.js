@@ -11,9 +11,8 @@ const numbers = [...hero.querySelectorAll('.pager button')];
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const desktopMotion = matchMedia('(min-width: 1001px) and (hover: hover) and (pointer: fine)');
 const form = $('#request');
-const projects = [...document.querySelectorAll('.project')].map(article => {
-  const frames = article.querySelector('.project-photos').content.querySelectorAll('img');
-  const photos = [...frames].map(img => ({
+function galleryPhotos(template) {
+  return [...template.content.querySelectorAll('img')].map(img => ({
     src: img.getAttribute('src'),
     thumb: img.dataset.thumb,
     alt: img.alt,
@@ -21,8 +20,10 @@ const projects = [...document.querySelectorAll('.project')].map(article => {
     height: Number(img.getAttribute('height')),
     position: img.dataset.position
   }));
+}
+const projects = [...document.querySelectorAll('.project')].map(article => {
   return {
-    photos,
+    photos: galleryPhotos(article.querySelector('.project-photos')),
     hasPlan: Boolean(article.querySelector('[data-open-plan]')),
     title: article.querySelector('h3').textContent,
     info: article.querySelector('.project-meta').textContent,
@@ -555,9 +556,22 @@ function suggestBrief(text) {
 }
 const floorPlan = $('.floor-plan');
 const floorOptions = [...floorPlan.querySelectorAll('input[name="floor"]')];
+const planPreviews = new Map();
 function selectFloor() {
   for (const option of floorOptions) {
-    document.getElementById(option.getAttribute('aria-controls')).toggleAttribute('inert', !option.checked);
+    const layout = document.getElementById(option.getAttribute('aria-controls'));
+    layout.toggleAttribute('inert', !option.checked);
+    if (!option.checked || navigator.connection?.saveData) continue;
+    // Warm only the first thumbnail for each room on the selected floor.
+    for (const template of layout.querySelectorAll('.room-photos')) {
+      const { thumb } = template.content.querySelector('img').dataset;
+      if (!thumb || planPreviews.has(thumb)) continue;
+      const image = new Image();
+      image.fetchPriority = 'low';
+      image.onerror = () => planPreviews.delete(thumb);
+      image.src = thumb;
+      planPreviews.set(thumb, image);
+    }
   }
   floorPlan.scrollTop = 0;
 }
@@ -567,9 +581,11 @@ document.querySelectorAll('[data-open-plan]').forEach(link => {
   link.addEventListener('click', event => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
+    link.focus({ preventScroll: true });
     floorOptions[0].checked = true;
     selectFloor();
     floorPlan.showModal();
+    scheduleSlide();
   });
 });
 document.querySelectorAll('.offers details').forEach(offer => {
