@@ -17,7 +17,9 @@
 }
 .material-swatch[data-texture=paper] { background-position: 50% 100% }
 .material-swatch[data-texture=leather] { background-position: 100% 100% }
-/* House samples from the project drawings, Laparet catalogue and bathroom render. */
+/* Individual samples from the project albums and material catalogues. */
+.material-swatch[data-texture^="park-"],
+.material-swatch[data-texture^="aviator-"],
 .material-swatch[data-texture=fresco],
 .material-swatch[data-texture=patagonia],
 .material-swatch[data-texture=cabanchik] {
@@ -28,3 +30,9 @@
 .material-swatch[data-texture=fresco] { background-image: url(images/fresco.webp) }
 .material-swatch[data-texture=patagonia] { background-image: url(images/patagonia.webp) }
 .material-swatch[data-texture=cabanchik] { background-image: url(images/cabanchik.webp) }
+.material-swatch[data-texture=park-statuario] { background-image: url(images/park-statuario.webp) }
+.material-swatch[data-texture=park-boucle] { background-image: url(images/park-boucle.webp) }
+.material-swatch[data-texture=park-romano] { background-image: url(images/park-romano.webp) }
+.material-swatch[data-texture=aviator-panel] { background-image: url(images/aviator-panel.webp) }
+.material-swatch[data-texture=aviator-fresco] { background-image: url(images/aviator-fresco.webp) }
+.material-swatch[data-texture=aviator-wallstreet] { background-image: url(images/aviator-wallstreet.webp) }

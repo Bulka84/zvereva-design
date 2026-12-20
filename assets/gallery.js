@@ -40,6 +40,9 @@ function createGallery(viewer) {
   let drag;
   let dragged = false;
   let hiddenAtPress = false;
+  let loadingFull;
+  let neighbourTimer;
+  let stageWidth, stageHeight;
 
   // Keep the preview outside the horizontally scrolling strip so it is never clipped.
   function hidePreview() {
@@ -95,7 +98,8 @@ function createGallery(viewer) {
 
   // Keep the image at its native aspect ratio. Only the crop and a uniform scale change.
   function photoTransform(rect, position = '50% 50%', contain = false) {
-    const { width, height } = photo;
+    const width = Number(photo.getAttribute('width'));
+    const height = Number(photo.getAttribute('height'));
     const [x, y] = position.split(' ').map(value => parseFloat(value) / 100);
     const scale = (contain ? Math.min : Math.max)(rect.width / width, rect.height / height);
     const left = rect.left + (rect.width - width * scale) * x;
@@ -103,17 +107,26 @@ function createGallery(viewer) {
     return 'translate3d(' + left + 'px,' + top + 'px,0) scale(' + scale + ')';
   }
   function framePhoto() {
-    photo.width = photo.naturalWidth || project.photos[photoIndex].width;
-    photo.height = photo.naturalHeight || project.photos[photoIndex].height;
     const bounds = stage.getBoundingClientRect();
+    stageWidth = bounds.width;
+    stageHeight = bounds.height;
+    const item = project.photos[photoIndex];
+    // On high-DPI phones the native image can be several times the viewport in
+    // CSS pixels. Keep the composited layer close to the visible crop, even
+    // while showing a thumbnail. The final image uses the full-resolution file.
+    const base = touch.matches ? Math.min(1, Math.max(bounds.width / item.width, bounds.height / item.height)) : 1;
+    const width = Math.round(item.width * base);
+    const height = Math.round(item.height * base);
+    photo.width = width;
+    photo.height = height;
     // Keep the full composition when the screen and photo have opposite orientations.
-    const opposite = (photo.height > photo.width && bounds.width > bounds.height) ||
-      (photo.width > photo.height && bounds.height > bounds.width);
+    const opposite = (height > width && bounds.width > bounds.height) ||
+      (width > height && bounds.height > bounds.width);
     showWhole = fitOverride ?? opposite;
     viewer.classList.toggle('whole', showWhole);
     const position = showWhole ? '50% 50%' : project.photos[photoIndex].position;
     // Let portrait shots use the full height whenever the controls fit in the margins.
-    const margin = (bounds.width - bounds.height * photo.width / photo.height) / 2;
+    const margin = (bounds.width - bounds.height * width / height) / 2;
     const sideControls = showWhole && !viewer.classList.contains('expanded') &&
       bounds.width >= 960 && bounds.height > 540 && margin >= bounds.width * .225;
     viewer.classList.toggle('side-controls', sideControls);
@@ -130,7 +143,29 @@ function createGallery(viewer) {
     fit.textContent = showWhole ? 'Заполнить экран' : 'Весь кадр';
   }
 
-  // Only the main gallery preloads full-size neighbours.
+  // Keep the frame responsive while the selected original downloads. A late
+  // decode must not change the image after a swipe or reopening the viewer.
+  function stopLoading() {
+    clearTimeout(neighbourTimer);
+    loadingFull?.removeAttribute('src');
+    loadingFull = null;
+  }
+  async function loadOriginal(item, image) {
+    const full = new Image();
+    loadingFull = full;
+    full.decoding = 'async';
+    full.src = item.src;
+    try {
+      await full.decode();
+      if (loadingFull === full && photo === image && !closing) image.src = item.src;
+    } catch {
+      if (loadingFull !== full || photo !== image || closing) return;
+      statusText.className = 'view-status error';
+      statusText.textContent = 'Не удалось загрузить полный размер. Открыта миниатюра.';
+    } finally {
+      if (loadingFull === full) loadingFull = null;
+    }
+  }
   function imageFor(index) {
     const item = project.photos[index];
     if (!item.image) {
@@ -139,6 +174,17 @@ function createGallery(viewer) {
       image.draggable = false;
       image.decoding = 'async';
       image.alt = item.alt;
+      if (touch.matches) {
+        const origin = index === originIndex && originPhoto?.complete && originPhoto.naturalWidth
+          ? originPhoto.currentSrc : '';
+        image.src = origin || item.thumb || item.src;
+        image.onerror = () => {
+          image.onerror = null;
+          if (image.getAttribute('src') !== item.src) image.src = item.src;
+        };
+        item.image = image;
+        return image;
+      }
       if (!details && index === originIndex) {
         image.style.backgroundImage = `url("${item.thumb}")`;
       } else if (index === originIndex && originPhoto?.currentSrc) {
@@ -172,7 +218,23 @@ function createGallery(viewer) {
     const active = galleryNumbers[photoIndex];
     statusText.className = 'view-status visually-hidden';
     statusText.textContent = active.getAttribute('aria-label');
-    if (total > 1 && details) {
+    if (touch.matches) {
+      stopLoading();
+      const item = project.photos[photoIndex];
+      if (photo.src !== new URL(item.src, document.baseURI).href) loadOriginal(item, photo);
+      if (total > 1 && !navigator.connection?.saveData) {
+        // Warm only the two small neighbours. Keep a bounded set when swiping.
+        const next = (photoIndex + 1) % total, prev = (photoIndex + total - 1) % total;
+        neighbourTimer = setTimeout(() => {
+          if (closing || !viewer.open || requestedIndex !== photoIndex) return;
+          project.photos.forEach((frame, i) => {
+            if (i !== photoIndex && i !== next && i !== prev) frame.image = null;
+          });
+          imageFor(next);
+          imageFor(prev);
+        }, 240);
+      }
+    } else if (total > 1 && details) {
       imageFor((photoIndex + 1) % total);
       imageFor((photoIndex + total - 1) % total);
     }
@@ -187,8 +249,14 @@ function createGallery(viewer) {
     find('.view-meta').textContent = project.info;
     if (details) {
       find('#view-details p').textContent = project.description;
-      find('#view-details .plan-link').hidden = !project.hasPlan;
-      info.hidden = !project.description;
+      const link = find('#view-details .plan-link');
+      link.hidden = !project.planLink;
+      if (project.planLink) {
+        link.dataset.openPlan = project.planLink.dataset.openPlan;
+        link.href = project.planLink.href;
+        link.textContent = project.planLink.textContent;
+      }
+      info.hidden = !project.description && !project.planLink;
       discuss.textContent = info.hidden ? 'Обсудить' : 'Обсудить похожий проект';
       (info.hidden ? find('.view-heading') : details).append(discuss);
     }
@@ -212,9 +280,12 @@ function createGallery(viewer) {
     galleryPager.style.setProperty('--count', galleryNumbers.length);
     album.hidden = galleryNumbers.length < 2;
     stage.classList.toggle('has-album', !album.hidden);
+    // Populate the hidden viewer before showing it, so Safari lays out only
+    // the current album when moving the dialog into the top layer.
+    if (details && !details.hidden) detailsOpen(false);
+    viewer.showModal();
     album.scrollLeft = 0;
     updateAlbum();
-    if (details) detailsOpen(false);
     framePhoto();
   }
 
@@ -270,18 +341,31 @@ function createGallery(viewer) {
 
   // The clipping rectangle follows the thumbnail bounds, including its off-centre crop.
   function travel(opening) {
+    // Avoid animating a full-screen clipping mask on iOS. The zoom and fade
+    // can run on the compositor and reverse if the user immediately closes.
+    if (touch.matches) {
+      const timing = { duration: opening ? 195 : 155, easing, fill: 'both',
+        direction: opening ? 'normal' : 'reverse' };
+      const animation = viewer.animate([{opacity: 0}, {opacity: 1}], timing);
+      travelAnimations.push(animation);
+      const transform = photo.style.transform;
+      travelAnimations.push(photo.animate([
+        { transform: drift(transform, .012) }, { transform: drift(transform, 0) }
+      ], timing));
+      return animation;
+    }
     const full = stage.getBoundingClientRect();
     const box = originPhoto?.parentElement?.getBoundingClientRect() ?? full;
     const visible = originPhoto?.isConnected && box.bottom > 0 && box.top < full.height;
-    const duration = touch.matches ? (opening ? 280 : 200) : visible ? (opening ? 660 : 480) : 300;
-    const controlsDuration = touch.matches ? 140 : 240;
+    const duration = visible ? (opening ? 660 : 480) : 300;
+    const controlsDuration = 240;
     const timing = { duration, easing, fill: 'both',
       direction: opening ? 'normal' : 'reverse' };
     const mask = 'inset(' + [box.top, full.width - box.right, full.height - box.bottom, box.left].join('px ') + 'px)';
     if (visible) {
       const origin = photoTransform(originPhoto.getBoundingClientRect(), getComputedStyle(originPhoto).objectPosition);
       travelAnimations.push(photo.animate([{transform: origin}, {transform: photo.style.transform}], timing));
-      if (!touch.matches) moveTitle(timing);
+      moveTitle(timing);
     }
     travelAnimations.push(overlay.animate([{opacity: 0}, {opacity: 1}], {
       ...timing, duration: controlsDuration, delay: opening ? duration - controlsDuration : 0
@@ -302,9 +386,9 @@ function createGallery(viewer) {
     originPhoto = origin;
     originIndex = start;
     fitOverride = undefined;
-    viewer.showModal();
-    scheduleSlide();
+    showWhole = false;
     renderProject(item, start);
+    scheduleSlide();
     wake(animate);
     if (!animate || reduced.matches) return;
     const animation = travel(true);
@@ -312,11 +396,12 @@ function createGallery(viewer) {
   }
   function finishClose() {
     requestId++;
+    stopLoading();
     hidePreview();
     stopTravel();
     drag = null;
     viewer.close();
-    if (!details) {
+    if (!details || touch.matches) {
       stage.replaceChildren();
       galleryPager.replaceChildren();
       preview.replaceChildren();
@@ -334,7 +419,8 @@ function createGallery(viewer) {
     clearTimeout(idleTimer);
     hidePreview();
     // Reverse in place if the visitor closes before the photo has finished opening.
-    const [opening] = stage.getAnimations();
+    const opening = travelAnimations.find(animation =>
+      animation.effect.target === stage || animation.effect.target === viewer);
     if (opening) {
       opening.onfinish = finishClose;
       travelAnimations.forEach(animation => animation.reverse());
@@ -343,8 +429,9 @@ function createGallery(viewer) {
       travel(false).onfinish = finishClose;
     }
   }
-  function resizeViewer() {
+  function resizeViewer(event) {
     if (!viewer.open) return;
+    if (event.type === 'resize' && stage.clientWidth === stageWidth && stage.clientHeight === stageHeight) return;
     if (closing) return finishClose();
     hidePreview();
     wake();
@@ -568,14 +655,42 @@ function bindRoomPreview(rooms) {
 
 (() => {
   const showProject = createGallery($('.viewer:not(.room-viewer)'));
+  const sample = $('.material-view');
+  const tapToPreview = matchMedia('(hover: none), (pointer: coarse), (max-width: 700px)');
+  function showSample(link, project, index) {
+    sample.querySelector('.material-swatch').dataset.texture = link.querySelector('.material-swatch').dataset.texture;
+    sample.querySelector('h2').textContent = link.querySelector('.material-name').textContent;
+    sample.querySelector('.material-interior').onclick = () => {
+      sample.close();
+      showProject(project, null, true, index);
+    };
+    sample.showModal();
+    scheduleSlide();
+  }
+  sample.addEventListener('click', event => {
+    if (event.target === sample) sample.close();
+  });
   document.querySelectorAll('a[data-project][data-photo]').forEach(link => {
     link.setAttribute('aria-haspopup', 'dialog');
+    const material = link.classList.contains('material');
+    if (material) {
+      const desktopLabel = link.getAttribute('aria-label');
+      const touchLabel = link.querySelector('.material-name').textContent + '. Увеличить образец';
+      const updateLabel = () => link.setAttribute('aria-label', tapToPreview.matches ? touchLabel : desktopLabel);
+      tapToPreview.addEventListener('change', updateLabel);
+      updateLabel();
+    }
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
       event.preventDefault();
       link.focus({ preventScroll: true });
+      const project = projects[Number(link.dataset.project)];
+      const index = Number(link.dataset.photo);
+      if (material && (tapToPreview.matches || event.pointerType === 'touch')) {
+        return showSample(link, project, index);
+      }
       const origin = link.querySelector('img.active') ?? link.querySelector('img');
-      showProject(projects[Number(link.dataset.project)], origin, event.detail > 0, Number(link.dataset.photo));
+      showProject(project, origin, event.detail > 0, index);
     });
   });
   $('.caption').addEventListener('click', event => {
@@ -603,7 +718,7 @@ function bindRoomPreview(rooms) {
     const floor = row.closest('ol').getAttribute('aria-label');
     const room = {
       title: row.dataset.title,
-      info: floor + ' · ' + row.lastElementChild.textContent,
+      info: [floor, row.lastElementChild.textContent].filter(Boolean).join(' · '),
       photos: galleryPhotos(template)
     };
     const thumb = room.photos[0]?.thumb;

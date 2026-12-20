@@ -24,7 +24,7 @@ function galleryPhotos(template) {
 const projects = [...document.querySelectorAll('.project')].map(article => {
   return {
     photos: galleryPhotos(article.querySelector('.project-photos')),
-    hasPlan: Boolean(article.querySelector('[data-open-plan]')),
+    planLink: article.querySelector('[data-open-plan]'),
     title: article.querySelector('h3').textContent,
     info: article.querySelector('.project-meta').textContent,
     description: article.querySelector('.project-description').textContent
@@ -555,7 +555,7 @@ function suggestBrief(text) {
   }
 }
 const floorPlan = $('.floor-plan');
-const floorOptions = [...floorPlan.querySelectorAll('input[name="floor"]')];
+const planSections = [...floorPlan.querySelectorAll('[data-plan]')];
 const planPreviews = new Map();
 function planThumbnail(thumb) {
   if (!planPreviews.has(thumb)) {
@@ -568,11 +568,11 @@ function planThumbnail(thumb) {
   }
   return planPreviews.get(thumb);
 }
-function selectFloor() {
-  for (const option of floorOptions) {
-    const layout = document.getElementById(option.getAttribute('aria-controls'));
-    layout.toggleAttribute('inert', !option.checked);
-    if (!option.checked || navigator.connection?.saveData) continue;
+function selectFloor(section) {
+  const selected = section.querySelector('input[name="floor"]:checked')?.getAttribute('aria-controls');
+  for (const layout of section.querySelectorAll('.floor-layout')) {
+    layout.inert = Boolean(selected && layout.id !== selected);
+    if (layout.inert || navigator.connection?.saveData) continue;
     // Warm only the first thumbnail for each room on the selected floor.
     for (const template of layout.querySelectorAll('.room-photos')) {
       const { thumb } = template.content.querySelector('img').dataset;
@@ -581,15 +581,19 @@ function selectFloor() {
   }
   floorPlan.scrollTop = 0;
 }
-floorPlan.addEventListener('change', selectFloor);
+floorPlan.addEventListener('change', event => selectFloor(event.target.closest('[data-plan]')));
 document.querySelectorAll('[data-open-plan]').forEach(link => {
   link.setAttribute('aria-haspopup', 'dialog');
   link.addEventListener('click', event => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const section = planSections.find(item => item.dataset.plan === link.dataset.openPlan);
+    if (!section) return;
     event.preventDefault();
     link.focus({ preventScroll: true });
-    floorOptions[0].checked = true;
-    selectFloor();
+    for (const item of planSections) item.hidden = item !== section;
+    floorPlan.setAttribute('aria-label', section.getAttribute('aria-label'));
+    section.querySelector('form').reset();
+    selectFloor(section);
     floorPlan.showModal();
     scheduleSlide();
   });
