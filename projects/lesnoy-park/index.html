@@ -2,6 +2,8 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-src 'none'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'sha384-/FXAhuM9LMrBMjaPBEuVp/D5y9MK6cey37NXeL/TXDEUzCQMIDOOCZNZCyHQ8kEX'; style-src-attr 'none'; font-src 'self'; connect-src 'self'; worker-src 'self'; img-src 'self'; media-src 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Лесной парк — дизайн интерьера | Студия дизайна - Екатерины Зверевой</title>
   <link rel="canonical" href="https://bulka84.github.io/zvereva-design/projects/lesnoy-park/">
@@ -28,8 +30,9 @@
   <link rel="icon" type="image/svg+xml" href="../../assets/mark.svg">
   <link rel="preload" href="../../assets/fonts/viaodalibre-cyrillic.woff2?v=66ad9ebdbee0fb28" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../../assets/fonts/ysabeau-cyrillic.woff2?v=7051e64b86242e8d" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="../../assets/studio-a18a7c6dac9e1259.css">
-  <script defer src="../../assets/studio-14a4c8e01daa6f70.js"></script>
+  <link rel="stylesheet" href="../../assets/studio-ed0bfa0fc6b2ee1d.css" integrity="sha384-VIVmQzn14rG3+lih7KaMTo/X1yxRfE6sa95CwKTUxxYbQuj71jjJ1DzdVjaiz4ls">
+  <script defer src="../../assets/studio-14a4c8e01daa6f70.js" integrity="sha384-F2TzTusVHNsIYWDiXr0IFavNHMxstHc791PDROida0xZYiOHdWihMYvwj1sGh95s"></script>
+  <style>[data-layout="0"]{--plan-aspect:848 / 638}[data-layout="1"]{left:77.830%;top:75.078%}[data-layout="2"]{left:38.679%;top:47.179%}[data-layout="3"]{left:77.123%;top:42.790%}[data-layout="4"]{left:20.991%;top:22.727%}[data-layout="5"]{left:47.877%;top:28.370%}[data-layout="6"]{left:52.005%;top:42.320%}[data-layout="7"]{left:22.052%;top:34.169%}[data-layout="8"]{left:21.698%;top:71.630%}[data-layout="9"]{left:63.325%;top:70.063%}[data-layout="10"]{left:78.538%;top:47.335%}[data-layout="11"]{left:41.509%;top:73.824%}</style>
 </head>
 <body>
   <header class="story-head">
@@ -151,6 +154,7 @@
     <a class="line" href="../../#portfolio">Все проекты</a>
     <a class="line" href="../dom-s-freskoy/">Дом с фреской</a>
     <a class="line" href="../zhk-aviator/">ЖК «Авиатор»</a>
+    <a class="line" href="../../privacy.html">Конфиденциальность</a>
     <a class="line" href="../../#contacts">Обсудить проект</a>
   </footer>
     <dialog class="furniture" aria-labelledby="sketch-title">
@@ -210,7 +214,7 @@
         <p>Выберите комнату на плане или в списке</p>
       </div>
       <div class="floor-layout" id="park-one">
-        <div class="floor-figure" role="group" aria-label="Первый этаж" style="--plan-aspect:848 / 638">
+        <div class="floor-figure" role="group" aria-label="Первый этаж" data-layout="0">
           <img src="../../assets/drawings/park.svg" width="848" height="638" alt="Из прихожей справа вход в общую кухню и гостиную. Лестница между гостиной и санузлом." loading="lazy">
           <svg class="room-map" viewBox="48 166 848 638" aria-hidden="true" focusable="false">
             <path data-zone="park-1-1" d="M585.66 674.86V610.78H599.42V566.62H810.11V696.94H599.42V674.86Z"/>
@@ -219,11 +223,11 @@
             <path data-zone="park-1-4" d="M135.69 252.03H322.12V314.3H334.79V372.22H322.12V381.63H135.69Z"/>
             <path data-zone="park-1-5" d="M419.14 380.91V251.31H562.86V427.25H483.94V380.91Z"/>
           </svg>
-          <button type="button" class="room-number" style="left:77.830%;top:75.078%" data-room="park-1-1" aria-haspopup="dialog" aria-label="1 Прихожая 5,41 м²" aria-description="Открыть фотографии"><span>1</span></button>
-          <button type="button" class="room-number" style="left:38.679%;top:47.179%" data-room="park-1-2" aria-haspopup="dialog" aria-label="2 Кухня 27,10 м²" aria-description="Открыть фотографии"><span>2</span></button>
-          <button type="button" class="room-number" style="left:77.123%;top:42.790%" data-room="park-1-3" aria-haspopup="dialog" aria-label="3 Гостиная 13,59 м²" aria-description="Открыть фотографии"><span>3</span></button>
-          <button type="button" class="room-number" style="left:20.991%;top:22.727%" data-room="park-1-4" aria-haspopup="dialog" aria-label="4 Санузел 4,75 м²" aria-description="Открыть фотографии"><span>4</span></button>
-          <button type="button" class="room-number" style="left:47.877%;top:28.370%" data-room="park-1-5" aria-haspopup="dialog" aria-label="5 Лестница 4,25 м²" aria-description="Открыть фотографии"><span>5</span></button>
+          <button type="button" class="room-number" data-layout="1" data-room="park-1-1" aria-haspopup="dialog" aria-label="1 Прихожая 5,41 м²" aria-description="Открыть фотографии"><span>1</span></button>
+          <button type="button" class="room-number" data-layout="2" data-room="park-1-2" aria-haspopup="dialog" aria-label="2 Кухня 27,10 м²" aria-description="Открыть фотографии"><span>2</span></button>
+          <button type="button" class="room-number" data-layout="3" data-room="park-1-3" aria-haspopup="dialog" aria-label="3 Гостиная 13,59 м²" aria-description="Открыть фотографии"><span>3</span></button>
+          <button type="button" class="room-number" data-layout="4" data-room="park-1-4" aria-haspopup="dialog" aria-label="4 Санузел 4,75 м²" aria-description="Открыть фотографии"><span>4</span></button>
+          <button type="button" class="room-number" data-layout="5" data-room="park-1-5" aria-haspopup="dialog" aria-label="5 Лестница 4,25 м²" aria-description="Открыть фотографии"><span>5</span></button>
         </div>
         <ol class="floor-rooms" aria-label="Первый этаж"><li>
         <button type="button" class="room-name" data-title="Прихожая" data-room="park-1-1" aria-haspopup="dialog" aria-label="1 Прихожая 5,41 м²" aria-description="Открыть фотографии"><span>Прихожая</span> <span>5,41 м²</span></button>
@@ -268,7 +272,7 @@
       </li></ol>
       </div>
       <div class="floor-layout" id="park-two" inert>
-        <div class="floor-figure" role="group" aria-label="Второй этаж" style="--plan-aspect:848 / 638">
+        <div class="floor-figure" role="group" aria-label="Второй этаж" data-layout="0">
           <img src="../../assets/drawings/park-two.svg" width="848" height="638" alt="Из коридора с рабочим столом слева вход в спальню с гардеробной, справа в комнату у окна. Санузел у лестницы." loading="lazy">
           <svg class="room-map" viewBox="81 181 848 638" aria-hidden="true" focusable="false">
             <path data-zone="park-2-1" d="M391.41 268.85H654.55V569.04H391.41Z"/>
@@ -278,12 +282,12 @@
             <path data-zone="park-2-5" d="M669.37 491.85V271.19H864.69V730.44H729.8V569.82H669.37V554.23H654.55V491.85Z"/>
             <path data-zone="park-2-6" d="M391.41 583.85H476V569.04H552.4V731.22H391.41Z"/>
           </svg>
-          <button type="button" class="room-number" style="left:52.005%;top:42.320%" data-room="park-2-1" aria-haspopup="dialog" aria-label="1 Коридор 12,99 м²" aria-description="Открыть фотографии"><span>1</span></button>
-          <button type="button" class="room-number" style="left:22.052%;top:34.169%" data-room="park-2-2" aria-haspopup="dialog" aria-label="2 Спальня 11,98 м²" aria-description="Открыть фотографии"><span>2</span></button>
-          <button type="button" class="room-number" style="left:21.698%;top:71.630%" data-room="park-2-3" aria-haspopup="dialog" aria-label="3 Гардеробная 5,28 м²" aria-description="Открыть фотографии"><span>3</span></button>
-          <button type="button" class="room-number" style="left:63.325%;top:70.063%" data-room="park-2-4" aria-haspopup="dialog" aria-label="4 Санузел 3,76 м²" aria-description="Открыть фотографии"><span>4</span></button>
-          <button type="button" class="room-number" style="left:78.538%;top:47.335%" data-room="park-2-5" aria-haspopup="dialog" aria-label="5 Комната План мебели 13,31 м²" aria-description="Открыть план мебели"><span>5</span></button>
-          <button type="button" class="room-number" style="left:41.509%;top:73.824%" data-room="park-2-6" aria-haspopup="dialog" aria-label="6 Лестница" aria-description="Открыть фотографии"><span>6</span></button>
+          <button type="button" class="room-number" data-layout="6" data-room="park-2-1" aria-haspopup="dialog" aria-label="1 Коридор 12,99 м²" aria-description="Открыть фотографии"><span>1</span></button>
+          <button type="button" class="room-number" data-layout="7" data-room="park-2-2" aria-haspopup="dialog" aria-label="2 Спальня 11,98 м²" aria-description="Открыть фотографии"><span>2</span></button>
+          <button type="button" class="room-number" data-layout="8" data-room="park-2-3" aria-haspopup="dialog" aria-label="3 Гардеробная 5,28 м²" aria-description="Открыть фотографии"><span>3</span></button>
+          <button type="button" class="room-number" data-layout="9" data-room="park-2-4" aria-haspopup="dialog" aria-label="4 Санузел 3,76 м²" aria-description="Открыть фотографии"><span>4</span></button>
+          <button type="button" class="room-number" data-layout="10" data-room="park-2-5" aria-haspopup="dialog" aria-label="5 Комната План мебели 13,31 м²" aria-description="Открыть план мебели"><span>5</span></button>
+          <button type="button" class="room-number" data-layout="11" data-room="park-2-6" aria-haspopup="dialog" aria-label="6 Лестница" aria-description="Открыть фотографии"><span>6</span></button>
         </div>
         <ol class="floor-rooms" aria-label="Второй этаж"><li>
         <button type="button" class="room-name" data-title="Коридор" data-room="park-2-1" aria-haspopup="dialog" aria-label="1 Коридор 12,99 м²" aria-description="Открыть фотографии"><span>Коридор</span> <span>12,99 м²</span></button>
