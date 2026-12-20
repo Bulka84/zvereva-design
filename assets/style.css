@@ -35,7 +35,27 @@ button,input,textarea {
 }
 button,a,summary { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent }
 button { text-align: inherit }
-a:focus-visible,button:focus-visible,summary:focus-visible { outline: 1.5px solid currentColor; outline-offset: 6px }
+/* A dialog restores focus to its opener, which can be a whole photograph. */
+:is(a,button,summary,dialog):focus { outline: none }
+:is(a,button,summary):focus-visible,
+.floor-switch input:focus-visible + span,
+.detail-photo:focus-visible + .detail-foot .detail-title,
+.material-view .material-swatch:focus-visible + h2 {
+  text-decoration: underline;
+  text-underline-offset: .24em;
+  text-decoration-thickness: 2px;
+}
+:is(.project-detail,.logo):focus-visible { position: relative }
+:is(.project-detail,.logo):focus-visible::after {
+  content: '';
+  position: absolute;
+  width: min(36px,80%);
+  height: 2px;
+  left: 50%;
+  bottom: -5px;
+  transform: translateX(-50%);
+  background: currentColor;
+}
 ::selection { color: #282922; background: #d5cfbf }
 .visually-hidden,.skip:not(:focus) {
   position: absolute;
@@ -407,8 +427,6 @@ h2,h3,.signature {
 }
 .detail-photo,.detail-photo img,.detail::after { position: absolute; inset: 0; width: 100%; height: 100% }
 .detail-photo { cursor: zoom-in; touch-action: pan-y pinch-zoom }
-.detail-photo:focus-visible { outline: 0 }
-.detail:has(.detail-photo:focus-visible)::after { outline: 1.5px solid currentColor; outline-offset: -6px }
 .detail-photo img { filter: saturate(.8) contrast(.96) }
 .detail::after {
   content: '';
@@ -443,7 +461,6 @@ h2,h3,.signature {
   font-size: clamp(14px,1.04vw,18px);
 }
 .detail-tabs button { flex: none; max-width: 100%; position: relative; min-height: 46px; overflow-wrap: anywhere }
-.detail-tabs button:focus-visible { outline-offset: -1px }
 .detail-tabs button::after {
   content: '';
   position: absolute;
@@ -902,7 +919,6 @@ dialog::backdrop { background: #43433c52 }
 }
 .floor-switch input:checked + span, .floor-switch label:hover { color: var(--text) }
 .floor-switch input:checked + span::after { transform: scaleX(1) }
-.floor-switch input:focus-visible + span { outline: 1px solid; outline-offset: 6px }
 /* Both floors size the same grid cell so the controls stay still when the list changes. */
 .floor-plans {
   display: grid;
@@ -1109,7 +1125,6 @@ dialog::backdrop { background: #43433c52 }
 .view-heading .view-meta { color: var(--text) }
 .view-album { display: flex; align-items: center; gap: 16px; max-width: min(100%,max(400px,45vw)); pointer-events: auto; overflow-x: auto; scrollbar-width: none }
 .view-album span { color: var(--text) }
-.view-album button:focus-visible,.hero-strip button:focus-visible { outline-offset: -3px }
 .outgoing { pointer-events: none }
 .view-album button { flex-shrink: 0 }
 .view-status.error { flex-basis: 100%; font-size: 14px }

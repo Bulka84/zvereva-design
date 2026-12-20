@@ -1,10 +1,18 @@
 .viewer .view-ui { transition: opacity .38s var(--ease) }
 .viewer.immersive .view-ui { opacity: 0; transition-duration: .62s }
 @media (pointer: coarse) {
+  /* Prepare a frame without intercepting the touch or covering the page. */
+  .viewer.primed:not([open]) {
+    display: block;
+    opacity: 0;
+    pointer-events: none;
+    contain: strict;
+    will-change: opacity;
+  }
   /* The full-screen stage already paints the background. Keep the controls
      on their own layer while the photographs move underneath them. */
   .viewer[open] { contain: strict; will-change: opacity }
-  .viewer .view-stage { contain: strict }
+  .viewer .view-stage { contain: strict; -webkit-tap-highlight-color: transparent }
   .viewer .view-image, .viewer .outgoing { will-change: transform }
   .viewer .view-ui { will-change: opacity; transition-duration: .18s }
   .viewer.immersive .view-ui { transition-duration: .26s }
@@ -60,7 +68,6 @@
   height: auto;
   max-width: min(34vw,184px);
   max-height: min(24vh,184px);
-  border: 3px solid var(--ivory);
   box-shadow: 0 6px 22px #32271b30;
   transform: translateY(4px) scale(.975);
   transition: transform .24s var(--ease);

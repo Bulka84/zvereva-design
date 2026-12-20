@@ -2,15 +2,6 @@
 
 const touch = matchMedia('(pointer: coarse)');
 
-// Use the press to prepare the first frame. Only a click opens the dialog,
-// so cancelling a tap to scroll or pinch never opens a photograph.
-function primeOpening(event, item, origin) {
-  if (!event.isPrimary || !touch.matches || navigator.connection?.saveData) return;
-  const image = origin || (item?.thumb && galleryThumbnail(item.thumb));
-  if (!image) return;
-  image.decode().catch(() => {}); // The normal click handler also handles a failed preview.
-}
-
 // A floor plan can already sit above an open project. Each dialog keeps its own
 // photo, navigation and animations so closing a room restores the previous view.
 function createGallery(viewer) {
@@ -259,11 +250,11 @@ function createGallery(viewer) {
     return item.image;
   }
   function updateAlbum() {
-    const total = galleryNumbers.length;
     markNumber(galleryNumbers, photoIndex);
     const active = galleryNumbers[photoIndex];
     statusText.className = 'view-status visually-hidden';
     statusText.textContent = active.getAttribute('aria-label');
+    const total = galleryNumbers.length;
     if (touch.matches) {
       stopLoading();
       const item = project.photos[photoIndex];
@@ -285,7 +276,11 @@ function createGallery(viewer) {
       imageFor((photoIndex + total - 1) % total);
     }
   }
-  function renderProject(item, start) {
+  function renderProject(item, origin, start) {
+    originPhoto = origin;
+    originIndex = start;
+    fitOverride = undefined;
+    showWhole = false;
     project = item;
     photoIndex = requestedIndex = start;
     photo = imageFor(start);
@@ -326,15 +321,48 @@ function createGallery(viewer) {
     galleryPager.style.setProperty('--count', galleryNumbers.length);
     album.hidden = galleryNumbers.length < 2;
     stage.classList.toggle('has-album', !album.hidden);
-    // Populate the hidden viewer before showing it, so Safari lays out only
-    // the current album when moving the dialog into the top layer.
     if (details && !details.hidden) detailsOpen(false);
-    viewer.showModal();
-    stageBounds = stage.getBoundingClientRect();
-    album.scrollLeft = 0;
-    updateAlbum();
-    framePhoto();
   }
+
+  // Safari can lay out the first frame during a tap. Until the click, the
+  // viewer stays invisible and inert, and the page remains scrollable.
+  let pending;
+  function clearPress() {
+    if (!pending) return;
+    clearTimeout(pending.timer);
+    cancelAnimationFrame(pending.frame);
+    pending = null;
+    if (!viewer.classList.contains('primed')) return;
+    viewer.classList.remove('primed');
+    if (viewer.open) return;
+    viewer.inert = false;
+    stage.replaceChildren();
+    galleryPager.replaceChildren();
+    project.photos[photoIndex].image = null;
+    photo = null;
+    galleryNumbers = [];
+  }
+  function prime(event, item, origin, start = 0) {
+    if (!touch.matches || viewer.open || event.button !== 0 || !event.isPrimary ||
+        !item?.photos[start] || navigator.connection?.saveData) return;
+    clearPress();
+    const press = { item, origin, start, src: origin?.currentSrc };
+    pending = press;
+    press.timer = setTimeout(clearPress, 1200);
+    // A scroll can cancel the gesture before the next refresh.
+    press.frame = requestAnimationFrame(() => {
+      if (press !== pending) return;
+      renderProject(item, origin, start);
+      viewer.inert = true;
+      viewer.classList.add('primed');
+      stageBounds = stage.getBoundingClientRect();
+      album.scrollLeft = 0;
+      framePhoto();
+      prepare(photo);
+    });
+  }
+  window.addEventListener('pointercancel', clearPress, {passive: true});
+  window.addEventListener('pagehide', clearPress);
 
   function endDrag() {
     drag?.onRelease?.();
@@ -440,11 +468,24 @@ function createGallery(viewer) {
 
   function showProject(item, origin, animate, start = 0) {
     if (viewer.open) return;
-    originPhoto = origin;
-    originIndex = start;
-    fitOverride = undefined;
-    showWhole = false;
-    renderProject(item, start);
+    const prepared = pending && viewer.classList.contains('primed') &&
+      pending.item === item && pending.start === start && pending.origin === origin &&
+      pending.src === origin?.currentSrc;
+    if (!prepared) {
+      clearPress();
+      renderProject(item, origin, start);
+    }
+    if (prepared) viewer.inert = false;
+    viewer.showModal();
+    clearPress();
+    if (prepared && !viewer.contains(document.activeElement)) find('.close').focus({preventScroll: true});
+    const bounds = stage.getBoundingClientRect();
+    if (!prepared) album.scrollLeft = 0;
+    if (!prepared || bounds.width !== stageBounds.width || bounds.height !== stageBounds.height) {
+      stageBounds = bounds;
+      framePhoto();
+    }
+    updateAlbum();
     scheduleSlide();
     wake(animate);
     if (!animate || reduced.matches) return;
@@ -662,7 +703,7 @@ function createGallery(viewer) {
     suggestBrief('Мне понравился проект «' + title.textContent + '». ');
     finishClose();
   });
-  return showProject;
+  return { show: showProject, prime };
 }
 
 // One floating thumbnail for the entire plan, including its numbered buttons.
@@ -730,14 +771,14 @@ function bindRoomPreview(rooms) {
 }
 
 (() => {
-  const showProject = createGallery($('.viewer:not(.room-viewer)'));
+  const { show: showProject, prime: primeProject } = createGallery($('.viewer:not(.room-viewer)'));
   const sample = $('.material-view');
   const tapToPreview = matchMedia('(hover: none), (pointer: coarse), (max-width: 700px)');
   function showSample(link, project, index) {
     sample.querySelector('.material-swatch').dataset.texture = link.querySelector('.material-swatch').dataset.texture;
     sample.querySelector('h2').textContent = link.querySelector('.material-name').textContent;
     const interior = sample.querySelector('.material-interior');
-    interior.onpointerdown = event => primeOpening(event, project.photos[index]);
+    interior.onpointerdown = event => primeProject(event, project, null, index);
     interior.onclick = () => {
       sample.close();
       showProject(project, null, true, index);
@@ -759,7 +800,9 @@ function bindRoomPreview(rooms) {
       tapToPreview.addEventListener('change', updateLabel);
       updateLabel();
     } else {
-      link.addEventListener('pointerdown', event => primeOpening(event, null, originPhoto()), {passive: true});
+      link.addEventListener('pointerdown', event => {
+        primeProject(event, projects[link.dataset.project], originPhoto(), Number(link.dataset.photo));
+      }, {passive: true});
     }
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
@@ -775,7 +818,7 @@ function bindRoomPreview(rooms) {
   });
   $('.caption').addEventListener('pointerdown', event => {
     const { project, photo } = slides[current].dataset;
-    primeOpening(event, projects[project]?.photos[photo]);
+    primeProject(event, projects[project], null, Number(photo));
   }, {passive: true});
   $('.caption').addEventListener('click', event => {
     const { project, photo: start } = slides[current].dataset;
@@ -783,7 +826,7 @@ function bindRoomPreview(rooms) {
     showProject(projects[project], null, event.detail > 0, Number(start));
   });
 
-  const showRoom = createGallery($('.room-viewer'));
+  const { show: showRoom, prime: primeRoom } = createGallery($('.room-viewer'));
   const furniture = $('.furniture');
   const previews = new Map();
   let hovered, focused;
@@ -809,7 +852,7 @@ function bindRoomPreview(rooms) {
     if (thumb) previews.set(row.dataset.room, { zone, marker, thumb });
     const parts = [zone, marker, row];
     for (const part of parts) {
-      part.addEventListener('pointerdown', event => primeOpening(event, room.photos[0]), {passive: true});
+      part.addEventListener('pointerdown', event => primeRoom(event, room, null), {passive: true});
       part.addEventListener('pointerenter', event => {
         if (event.pointerType === 'touch') return;
         hovered = parts;
