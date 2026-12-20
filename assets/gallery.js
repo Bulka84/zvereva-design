@@ -6,7 +6,7 @@
   let photo = $('.view-image');
   const overlay = $('.view-ui');
   const info = $('.view-info');
-  const discuss = $('.view-text a');
+  const discuss = $('.view-text a[href="#contacts"]');
   const fit = $('.view-fit');
   const galleryPager = $('.viewer .pager');
   const album = $('.view-album');
@@ -104,8 +104,10 @@
     photo.width = photo.naturalWidth || project.photos[photoIndex].width;
     photo.height = photo.naturalHeight || project.photos[photoIndex].height;
     const bounds = stage.getBoundingClientRect();
-    // On wide screens a tall image would otherwise lose most of its composition.
-    showWhole = fitOverride ?? (photo.height > photo.width && bounds.width > bounds.height);
+    // Keep the full composition when the screen and photo have opposite orientations.
+    const opposite = (photo.height > photo.width && bounds.width > bounds.height) ||
+      (photo.width > photo.height && bounds.height > bounds.width);
+    showWhole = fitOverride ?? opposite;
     viewer.classList.toggle('whole', showWhole);
     const position = showWhole ? '50% 50%' : project.photos[photoIndex].position;
     // Let portrait shots use the full height whenever the controls fit in the margins.
@@ -168,6 +170,7 @@
     title.textContent = project.title;
     $('.view-meta').textContent = project.info;
     $('#view-details p').textContent = project.description;
+    $('#view-details .plan-link').hidden = !project.hasPlan;
     info.hidden = !project.description;
     discuss.textContent = info.hidden ? 'Обсудить' : 'Обсудить похожий проект';
     (info.hidden ? $('.view-heading') : $('#view-details')).append(discuss);

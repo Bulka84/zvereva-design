@@ -23,6 +23,7 @@ const projects = [...document.querySelectorAll('.project')].map(article => {
   }));
   return {
     photos,
+    hasPlan: Boolean(article.querySelector('[data-open-plan]')),
     title: article.querySelector('h3').textContent,
     info: article.querySelector('.project-meta').textContent,
     description: article.querySelector('.project-description').textContent
@@ -552,6 +553,25 @@ function suggestBrief(text) {
     brief.setCustomValidity('');
   }
 }
+const floorPlan = $('.floor-plan');
+const floorOptions = [...floorPlan.querySelectorAll('input[name="floor"]')];
+function selectFloor() {
+  for (const option of floorOptions) {
+    document.getElementById(option.getAttribute('aria-controls')).toggleAttribute('inert', !option.checked);
+  }
+  floorPlan.scrollTop = 0;
+}
+floorPlan.addEventListener('change', selectFloor);
+document.querySelectorAll('[data-open-plan]').forEach(link => {
+  link.setAttribute('aria-haspopup', 'dialog');
+  link.addEventListener('click', event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    floorOptions[0].checked = true;
+    selectFloor();
+    floorPlan.showModal();
+  });
+});
 document.querySelectorAll('.offers details').forEach(offer => {
   offer.querySelector('a').addEventListener('click', () => {
     const name = offer.querySelector('summary span').textContent;

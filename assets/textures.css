@@ -17,3 +17,14 @@
 }
 .material-swatch[data-texture=paper] { background-position: 50% 100% }
 .material-swatch[data-texture=leather] { background-position: 100% 100% }
+/* House samples from the project drawings, Laparet catalogue and bathroom render. */
+.material-swatch[data-texture=fresco],
+.material-swatch[data-texture=patagonia],
+.material-swatch[data-texture=cabanchik] {
+  background-size: cover;
+  background-position: center;
+  filter: drop-shadow(1px 3px 2px #38261224);
+}
+.material-swatch[data-texture=fresco] { background-image: url(images/fresco.webp) }
+.material-swatch[data-texture=patagonia] { background-image: url(images/patagonia.webp) }
+.material-swatch[data-texture=cabanchik] { background-image: url(images/cabanchik.webp) }
