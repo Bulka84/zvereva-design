@@ -97,7 +97,7 @@ function createGallery(viewer) {
     info.textContent = open ? 'Свернуть' : 'О проекте';
     details.hidden = !open;
     find('.view-text').scrollTop = 0;
-    if (showWhole) framePhoto();
+    if (showWhole) reframeViewer();
   }
 
   // Keep the image at its native aspect ratio. Only the crop and a uniform scale change.
@@ -138,8 +138,13 @@ function createGallery(viewer) {
     } else if (showWhole) {
       // Keep the entire photograph clear of the captions and controls.
       const top = find('.view-bar').getBoundingClientRect().bottom + 8;
-      const bottom = find('.view-text').getBoundingClientRect().top;
-      area = { left: bounds.left, top, width: bounds.width, height: Math.max(1, bottom - top) };
+      const text = find('.view-text').getBoundingClientRect();
+      const beside = text.left > bounds.left + 1;
+      area = {
+        left: bounds.left, top,
+        width: beside ? text.left - bounds.left : bounds.width,
+        height: Math.max(1, (beside ? bounds.bottom - 8 : text.top) - top)
+      };
     }
     photo.style.transform = photoTransform(area, position, showWhole);
     const label = showWhole ? 'Заполнить экран' : 'Весь кадр';
@@ -543,6 +548,12 @@ function createGallery(viewer) {
       travel(false).onfinish = finishClose;
     }
   }
+  function reframeViewer() {
+    framePhoto();
+    // Rotation or a change of viewing mode can narrow the strip without
+    // changing the selected photograph.
+    if (!album.hidden) revealNumber(galleryNumbers[photoIndex]);
+  }
   function resizeViewer(event) {
     if (!viewer.open) return;
     const bounds = stage.getBoundingClientRect();
@@ -552,7 +563,7 @@ function createGallery(viewer) {
     hidePreview();
     wake();
     stopTravel();
-    framePhoto();
+    reframeViewer();
   }
   window.addEventListener('resize', resizeViewer);
   reduced.addEventListener('change', resizeViewer);
@@ -576,7 +587,7 @@ function createGallery(viewer) {
     const start = getComputedStyle(photo).transform;
     stopTravel();
     fitOverride = !showWhole;
-    framePhoto();
+    reframeViewer();
     if (!reduced.matches && event.detail) {
       photo.animate([{transform: start}, {transform: photo.style.transform}],
         {duration: touch.matches ? 240 : 400, easing: 'cubic-bezier(.32,.72,0,1)'});

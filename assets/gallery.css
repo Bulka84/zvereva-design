@@ -32,6 +32,23 @@
 .viewer.side-controls .view-heading h2 { font-size: clamp(32px,3.55vw,66px) }
 .viewer.side-controls .view-album span { display: none }
 .viewer.side-controls .pager button { width: clamp(44px,3.8vw,72px) }
+/* Give the photograph and the description separate columns on short screens. */
+@media (max-height: 540px) and (orientation: landscape), (max-height: 410px) {
+  .viewer.whole .view-text {
+    align-self: flex-end;
+    align-items: flex-start;
+    width: 49%;
+    max-height: calc(100% - 46px - max(12px,env(safe-area-inset-top)));
+    padding: 6px var(--side) max(12px,env(safe-area-inset-bottom)) 12px;
+    gap: 8px;
+  }
+  .viewer.whole .view-heading { width: 100%; flex-direction: column; align-items: flex-start; gap: 0 }
+  .viewer.whole .view-heading h2 { font-size: clamp(22px,3.8vw,28px); margin: 0 }
+  .viewer.whole .view-album { max-width: 100% }
+  .viewer.whole .view-album span { display: none }
+  .viewer.whole .pager button { width: 44px }
+  .viewer.whole .view-text p { font-size: 16px }
+}
 /* The title can still be entering the page when its photo is opened. */
 .view-title-source { opacity: 0 !important }
 .view-flight {

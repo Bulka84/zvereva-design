@@ -162,10 +162,10 @@ button { text-align: inherit }
   .menu-open .menu-links { animation: unveil .6s var(--ease) both }
   .menu-photo img { animation: settle 3s var(--ease) }
 }
-@media (max-width: 700px) and (orientation: portrait) {
+@media (max-width: 700px) and (orientation: portrait) and (min-height: 441px) {
   .navigation {
     grid-template-columns: minmax(0,1fr);
-    grid-template-rows: auto minmax(128px,1fr);
+    grid-template-rows: auto minmax(0,1fr);
     padding-block: calc(var(--header) + 2svh) max(4svh,env(safe-area-inset-bottom));
     gap: 4svh;
   }
@@ -174,10 +174,10 @@ button { text-align: inherit }
   .menu-photo { height: 100% }
   .menu-links a.is-current { transform: translateX(3.2vw) }
 }
-@media (max-height: 520px) and (orientation: landscape) {
-  .navigation { padding-bottom: 4svh }
-  .menu-links a { font-size: clamp(24px,8.35svh,43px) }
-  .menu-photo { height: 70svh }
+@media (max-height: 520px) and (orientation: landscape), (max-height: 440px) {
+  .navigation { grid-template-columns: 54% 42%; padding-bottom: 4svh }
+  .menu-links a { font-size: clamp(21px,min(7.5vw,8.35svh),43px) }
+  .menu-photo { height: min(70svh,96svh - var(--header)) }
 }
 .hero {
   position: relative;
@@ -1056,13 +1056,23 @@ dialog::backdrop { background: #43433c52 }
   .floor-guide { display: none }
   .floor-rooms { margin-top: 6px }
 }
-@media (min-width: 568px) and (max-height: 520px) {
+@media (max-width: 319px) {
+  .floor-switch,.floor-plan form .close { font-size: 14px }
+  .floor-switch { gap: 12px }
+}
+@media (max-width: 499px) and (orientation: landscape) {
+  .floor-figure { width: min(100%,calc((94svh - 70px) * var(--plan-aspect))) }
+}
+@media (min-width: 500px) and (max-height: 520px) and (orientation: landscape) {
   .floor-plan { width: min(94vw,210svh); padding: 0 3vw 2svh }
   .floor-plan form { padding-block: 0 }
   .floor-plans { grid-template-columns: minmax(0,1.4fr) minmax(226px,1fr); column-gap: 2vw }
   .floor-guide { display: none }
   .floor-figure { grid-row: 1; width: min(100%,calc((91svh - 50px) * var(--plan-aspect))) }
   .floor-rooms { grid-area: 1 / 2; margin: 0; font-size: 14px }
+}
+@media (min-width: 500px) and (max-height: 280px) {
+  .floor-figure { align-self: start }
 }
 .draft[open] { animation: enter .32s var(--ease) }
 @keyframes enter { from { opacity: 0; transform: translateY(10px) } }
@@ -1226,6 +1236,11 @@ dialog::backdrop { background: #43433c52 }
   .view-text { padding-block: 8px 16px }
   .view-ui { --shade-start: 56% }
   .view-text h2 { font-size: 28px }
+}
+/* Landscape browser chrome can leave less than 320px for the whole page. */
+@media (max-height: 319px) {
+  .hero,.process-frame { min-height: 230px }
+  .wordmark { font-size: min(10vw,15svh); top: 49% }
 }
 @media (max-width: 1000px), (pointer: coarse), (hover: none) {
   .navigation { transition: opacity .22s var(--ease), visibility 0s .22s }
