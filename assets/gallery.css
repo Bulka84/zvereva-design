@@ -1,7 +1,12 @@
 .viewer .view-ui { transition: opacity .38s var(--ease) }
 .viewer.immersive .view-ui { opacity: 0; transition-duration: .62s }
 @media (pointer: coarse) {
-  .viewer .view-ui { transition-duration: .18s }
+  /* The full-screen stage already paints the background. Keep the controls
+     on their own layer while the photographs move underneath them. */
+  .viewer[open] { contain: strict; will-change: opacity }
+  .viewer .view-stage { contain: strict }
+  .viewer .view-image, .viewer .outgoing { will-change: transform }
+  .viewer .view-ui { will-change: opacity; transition-duration: .18s }
   .viewer.immersive .view-ui { transition-duration: .26s }
 }
 .viewer.immersive .view-ui * { pointer-events: none }

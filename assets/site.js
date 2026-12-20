@@ -441,7 +441,10 @@ function revealNumber(active) {
   if (button.right > viewport.right) strip.scrollLeft += button.right - viewport.right;
 }
 function markNumber(buttons, index) {
-  buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
+  buttons.forEach((button, i) => {
+    const pressed = String(i === index);
+    if (button.getAttribute('aria-pressed') !== pressed) button.setAttribute('aria-pressed', pressed);
+  });
   buttons[0].parentElement.style.setProperty('--offset', index * 100 + '%');
   revealNumber(buttons[index]);
 }
@@ -556,17 +559,26 @@ function suggestBrief(text) {
 }
 const floorPlan = $('.floor-plan');
 const planSections = [...floorPlan.querySelectorAll('[data-plan]')];
-const planPreviews = new Map();
-function planThumbnail(thumb) {
-  if (!planPreviews.has(thumb)) {
+const thumbnails = new Map();
+function galleryThumbnail(thumb) {
+  if (!thumbnails.has(thumb)) {
     const image = new Image();
     image.alt = '';
+    image.decoding = 'async';
     image.fetchPriority = 'low';
-    image.onerror = () => planPreviews.delete(thumb);
+    image.onerror = () => thumbnails.delete(thumb);
     image.src = thumb;
-    planPreviews.set(thumb, image);
+    thumbnails.set(thumb, image);
   }
-  return planPreviews.get(thumb);
+  return thumbnails.get(thumb);
+}
+// A touch gallery can use the actual warmed image as its opening frame.
+function takeThumbnail(thumb) {
+  const image = thumbnails.get(thumb);
+  if (!image || image.isConnected) return;
+  thumbnails.delete(thumb);
+  image.fetchPriority = 'auto';
+  return image;
 }
 function selectFloor(section) {
   const selected = section.querySelector('input[name="floor"]:checked')?.getAttribute('aria-controls');
@@ -576,7 +588,7 @@ function selectFloor(section) {
     // Warm only the first thumbnail for each room on the selected floor.
     for (const template of layout.querySelectorAll('.room-photos')) {
       const { thumb } = template.content.querySelector('img').dataset;
-      if (thumb) planThumbnail(thumb);
+      if (thumb) galleryThumbnail(thumb);
     }
   }
   floorPlan.scrollTop = 0;

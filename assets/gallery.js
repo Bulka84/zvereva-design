@@ -1,5 +1,16 @@
 'use strict';
 
+const touch = matchMedia('(pointer: coarse)');
+
+// Use the press to prepare the first frame. Only a click opens the dialog,
+// so cancelling a tap to scroll or pinch never opens a photograph.
+function primeOpening(event, item, origin) {
+  if (!event.isPrimary || !touch.matches || navigator.connection?.saveData) return;
+  const image = origin || (item?.thumb && galleryThumbnail(item.thumb));
+  if (!image) return;
+  image.decode().catch(() => {}); // The normal click handler also handles a failed preview.
+}
+
 // A floor plan can already sit above an open project. Each dialog keeps its own
 // photo, navigation and animations so closing a room restores the previous view.
 function createGallery(viewer) {
@@ -21,7 +32,6 @@ function createGallery(viewer) {
   preview.hidden = true;
   viewer.append(preview);
   const easing = 'cubic-bezier(.22,.72,.24,1)';
-  const touch = matchMedia('(pointer: coarse)');
   let galleryNumbers = [];
   let project;
   let photoIndex = 0;
@@ -41,8 +51,9 @@ function createGallery(viewer) {
   let dragged = false;
   let hiddenAtPress = false;
   let loadingFull;
-  let neighbourTimer;
-  let stageWidth, stageHeight;
+  let neighbourFrame;
+  let stageBounds;
+  const decodes = new WeakMap();
 
   // Keep the preview outside the horizontally scrolling strip so it is never clipped.
   function hidePreview() {
@@ -107,9 +118,7 @@ function createGallery(viewer) {
     return 'translate3d(' + left + 'px,' + top + 'px,0) scale(' + scale + ')';
   }
   function framePhoto() {
-    const bounds = stage.getBoundingClientRect();
-    stageWidth = bounds.width;
-    stageHeight = bounds.height;
+    const bounds = stageBounds;
     const item = project.photos[photoIndex];
     // On high-DPI phones the native image can be several times the viewport in
     // CSS pixels. Keep the composited layer close to the visible crop, even
@@ -124,7 +133,8 @@ function createGallery(viewer) {
       (width > height && bounds.height > bounds.width);
     showWhole = fitOverride ?? opposite;
     viewer.classList.toggle('whole', showWhole);
-    const position = showWhole ? '50% 50%' : project.photos[photoIndex].position;
+    const position = showWhole ? '50% 50%' : item.position;
+    let area = bounds;
     // Let portrait shots use the full height whenever the controls fit in the margins.
     const margin = (bounds.width - bounds.height * width / height) / 2;
     const sideControls = showWhole && !viewer.classList.contains('expanded') &&
@@ -136,40 +146,76 @@ function createGallery(viewer) {
       // Keep the entire photograph clear of the captions and controls.
       const top = find('.view-bar').getBoundingClientRect().bottom + 8;
       const bottom = find('.view-text').getBoundingClientRect().top;
-      bounds.y = top;
-      bounds.height = Math.max(1, bottom - top);
+      area = { left: bounds.left, top, width: bounds.width, height: Math.max(1, bottom - top) };
     }
-    photo.style.transform = photoTransform(bounds, position, showWhole);
-    fit.textContent = showWhole ? 'Заполнить экран' : 'Весь кадр';
+    photo.style.transform = photoTransform(area, position, showWhole);
+    const label = showWhole ? 'Заполнить экран' : 'Весь кадр';
+    if (fit.textContent !== label) fit.textContent = label;
   }
 
   // Keep the frame responsive while the selected original downloads. A late
   // decode must not change the image after a swipe or reopening the viewer.
   function stopLoading() {
-    clearTimeout(neighbourTimer);
+    cancelAnimationFrame(neighbourFrame);
     loadingFull?.removeAttribute('src');
     loadingFull = null;
+  }
+  // On touch, share a pending decode with a fast swipe. A completed decode
+  // returns true synchronously so the handoff can run in the pointerup task.
+  function prepare(image) {
+    if (touch.matches && decodes.has(image)) return decodes.get(image);
+    const task = image.decode().then(() => {
+      if (touch.matches) decodes.set(image, true);
+      return true;
+    }, () => {
+      decodes.delete(image);
+      return false;
+    });
+    if (touch.matches) decodes.set(image, task);
+    return task;
   }
   async function loadOriginal(item, image) {
     const full = new Image();
     loadingFull = full;
     full.decoding = 'async';
     full.src = item.src;
-    try {
-      await full.decode();
-      if (loadingFull === full && photo === image && !closing) image.src = item.src;
-    } catch {
-      if (loadingFull !== full || photo !== image || closing) return;
-      statusText.className = 'view-status error';
-      statusText.textContent = 'Не удалось загрузить полный размер. Открыта миниатюра.';
-    } finally {
-      if (loadingFull === full) loadingFull = null;
+    if (!await prepare(full)) {
+      if (loadingFull === full && photo === image && !closing) {
+        loadingFull = null;
+        statusText.className = 'view-status error';
+        statusText.textContent = 'Не удалось загрузить полный размер. Открыта миниатюра.';
+      }
+      return;
+    }
+    // Keep a single texture throughout each gesture and transition. Reuse
+    // the decoded element instead of assigning the URL to a second image.
+    while (loadingFull === full && photo === image && !closing) {
+      if (drag) {
+        await new Promise(resolve => { drag.onRelease = resolve; });
+        continue;
+      }
+      const motion = image.getAnimations().find(animation => animation.playState === 'running');
+      if (motion) {
+        await motion.finished.catch(() => {});
+        continue;
+      }
+      loadingFull = null;
+      full.alt = image.alt;
+      full.className = 'view-image';
+      full.draggable = false;
+      full.width = Number(image.getAttribute('width'));
+      full.height = Number(image.getAttribute('height'));
+      full.style.transform = image.style.transform;
+      image.replaceWith(full);
+      photo = item.image = full;
+      return;
     }
   }
   function imageFor(index) {
     const item = project.photos[index];
     if (!item.image) {
-      const image = new Image();
+      const cached = touch.matches && !originPhoto && index === originIndex && takeThumbnail(item.thumb);
+      const image = cached || new Image();
       image.className = 'view-image';
       image.draggable = false;
       image.decoding = 'async';
@@ -177,7 +223,7 @@ function createGallery(viewer) {
       if (touch.matches) {
         const origin = index === originIndex && originPhoto?.complete && originPhoto.naturalWidth
           ? originPhoto.currentSrc : '';
-        image.src = origin || item.thumb || item.src;
+        if (!cached) image.src = origin || item.thumb || item.src;
         image.onerror = () => {
           image.onerror = null;
           if (image.getAttribute('src') !== item.src) image.src = item.src;
@@ -222,17 +268,17 @@ function createGallery(viewer) {
       stopLoading();
       const item = project.photos[photoIndex];
       if (photo.src !== new URL(item.src, document.baseURI).href) loadOriginal(item, photo);
+      const next = (photoIndex + 1) % total, prev = (photoIndex + total - 1) % total;
+      project.photos.forEach((frame, i) => {
+        if (i !== photoIndex && i !== next && i !== prev) frame.image = null;
+      });
       if (total > 1 && !navigator.connection?.saveData) {
-        // Warm only the two small neighbours. Keep a bounded set when swiping.
-        const next = (photoIndex + 1) % total, prev = (photoIndex + total - 1) % total;
-        neighbourTimer = setTimeout(() => {
+        neighbourFrame = requestAnimationFrame(() => {
           if (closing || !viewer.open || requestedIndex !== photoIndex) return;
-          project.photos.forEach((frame, i) => {
-            if (i !== photoIndex && i !== next && i !== prev) frame.image = null;
-          });
-          imageFor(next);
-          imageFor(prev);
-        }, 240);
+          for (const i of new Set([next, prev])) {
+            if (project.photos[i].thumb) prepare(imageFor(i));
+          }
+        });
       }
     } else if (total > 1 && details) {
       imageFor((photoIndex + 1) % total);
@@ -284,17 +330,25 @@ function createGallery(viewer) {
     // the current album when moving the dialog into the top layer.
     if (details && !details.hidden) detailsOpen(false);
     viewer.showModal();
+    stageBounds = stage.getBoundingClientRect();
     album.scrollLeft = 0;
     updateAlbum();
     framePhoto();
   }
 
+  function endDrag() {
+    drag?.onRelease?.();
+    drag = null;
+  }
   function stopTravel() {
     if (drag?.frame) {
       photo.style.transform = drag.frame;
-      drag = null;
+      endDrag();
     }
-    travelAnimations.forEach(animation => animation.cancel());
+    travelAnimations.forEach(animation => {
+      animation.onfinish = null;
+      animation.cancel();
+    });
     travelAnimations = [];
     flight?.remove();
     flight = null;
@@ -303,7 +357,10 @@ function createGallery(viewer) {
     sourceTitle = null;
     const outgoing = stage.querySelector('.outgoing');
     if (outgoing) {
-      outgoing.getAnimations().forEach(animation => animation.cancel());
+      outgoing.getAnimations().forEach(animation => {
+        animation.onfinish = null;
+        animation.cancel();
+      });
       outgoing.remove();
     }
     photo.getAnimations().forEach(animation => animation.cancel());
@@ -399,7 +456,7 @@ function createGallery(viewer) {
     stopLoading();
     hidePreview();
     stopTravel();
-    drag = null;
+    endDrag();
     viewer.close();
     if (!details || touch.matches) {
       stage.replaceChildren();
@@ -431,7 +488,9 @@ function createGallery(viewer) {
   }
   function resizeViewer(event) {
     if (!viewer.open) return;
-    if (event.type === 'resize' && stage.clientWidth === stageWidth && stage.clientHeight === stageHeight) return;
+    const bounds = stage.getBoundingClientRect();
+    if (event.type === 'resize' && bounds.width === stageBounds.width && bounds.height === stageBounds.height) return;
+    stageBounds = bounds;
     if (closing) return finishClose();
     hidePreview();
     wake();
@@ -456,34 +515,44 @@ function createGallery(viewer) {
   });
 
   // A small amount of overscan keeps the edge of a moving frame outside the screen.
-  function drift(transform, amount, width = stage.clientWidth, height = stage.clientHeight) {
+  function drift(transform, amount, width = stageBounds.width, height = stageBounds.height) {
     const margin = Math.abs(amount);
     const left = (amount - margin) * width;
     const top = -margin * height;
     return 'translate3d(' + left + 'px,' + top + 'px,0) scale(' + (1 + 2 * margin) + ') ' + transform;
   }
 
-  async function switchPhoto(index, animate = true, speed = 0) {
+  function rebound(start) {
+    if (start && start !== photo.style.transform && !reduced.matches) {
+      photo.animate([{transform: start}, {transform: drift(photo.style.transform, 0)}], {duration: 200, easing});
+    }
+  }
+  async function switchPhoto(index, animate = true, speed = 0, releaseStart) {
     if (closing || !viewer.open || album.hidden) return;
     const total = galleryNumbers.length;
     const next = (index + total) % total;
     const direction = index > requestedIndex ? 1 : -1;
     const id = ++requestId;
     requestedIndex = next;
-    if (next === photoIndex) return;
+    if (next === photoIndex) return rebound(releaseStart);
     const incoming = imageFor(next);
-    try {
-      await incoming.decode();
-    } catch {
+    const decoded = prepare(incoming);
+    if (decoded !== true) {
+      // On a slow connection ease back while loading. An already prepared
+      // neighbour takes over directly from the last position of the finger.
+      rebound(releaseStart);
+      releaseStart = null;
+      const loaded = await decoded;
       if (id !== requestId || closing) return;
-      requestedIndex = photoIndex;
-      project.photos[next].image = null;
-      statusText.className = 'view-status error';
-      statusText.textContent = 'Не удалось загрузить фото. Нажмите на его номер ещё раз.';
-      return;
+      if (!loaded) {
+        requestedIndex = photoIndex;
+        project.photos[next].image = null;
+        statusText.className = 'view-status error';
+        statusText.textContent = 'Не удалось загрузить фото. Нажмите на его номер ещё раз.';
+        return;
+      }
     }
-    if (id !== requestId || closing) return;
-    const start = getComputedStyle(photo).transform;
+    const start = releaseStart || (photo.getAnimations().length ? getComputedStyle(photo).transform : photo.style.transform);
     stopTravel();
     const outgoing = photo;
     photo = incoming;
@@ -509,8 +578,11 @@ function createGallery(viewer) {
     const fade = outgoing.animate([
       { opacity: 1, transform: start },
       { opacity: 0, transform: drift(outgoing.style.transform, -distance * 1.65) }
-    ], { duration: duration * .83, easing });
-    fade.onfinish = () => { if (outgoing !== photo) outgoing.remove(); };
+    ], { duration: duration * .83, easing, fill: 'forwards' });
+    fade.onfinish = () => {
+      if (outgoing !== photo) outgoing.remove();
+      fade.cancel();
+    };
   }
 
   // Follow a horizontal drag while leaving vertical gestures and pinch zoom to the browser.
@@ -518,50 +590,54 @@ function createGallery(viewer) {
     if (!event.isPrimary || closing) return;
     dragged = false;
     hiddenAtPress = viewer.classList.contains('immersive');
-    if (event.button !== 0 || album.hidden) return;
+    if (event.button !== 0) return;
+    endDrag();
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp };
     stage.setPointerCapture(event.pointerId);
   });
   stage.addEventListener('pointermove', event => {
-    if (drag?.id !== event.pointerId || closing) return;
+    if (drag?.id !== event.pointerId || closing || album.hidden) return;
     const dx = event.clientX - drag.x;
     if (!dragged) {
       if (Math.abs(dx) < Math.max(8, Math.abs(event.clientY - drag.y) * 1.4)) return;
       dragged = true;
       // A late decode from the last swipe must not take over this gesture.
       requestId++;
-      stopTravel();
+      // When the user changes direction mid-transition, take over at the
+      // visible position and let the previous frame finish fading out.
+      if (touch.matches && !travelAnimations.length) {
+        const motion = photo.getAnimations();
+        if (motion.length) {
+          drag.start = getComputedStyle(photo).transform;
+          motion.forEach(animation => animation.cancel());
+        }
+      } else {
+        stopTravel();
+      }
       wake();
       drag.frame = photo.style.transform;
-      drag.width = stage.clientWidth;
-      drag.height = stage.clientHeight;
+      drag.width = stageBounds.width;
+      drag.height = stageBounds.height;
     }
     if (!showWhole && !reduced.matches) {
-      photo.style.transform = drift(drag.frame, .043 * Math.tanh(dx / drag.width * 3), drag.width, drag.height);
+      photo.style.transform = drift(drag.start || drag.frame, .043 * Math.tanh(dx / drag.width * 3), drag.width, drag.height);
     }
   });
   function release(event) {
     if (drag?.id !== event.pointerId) return;
     const { x, time, frame } = drag;
-    drag = null;
+    endDrag();
     if (!frame) return;
     const dx = event.clientX - x;
     const speed = Math.abs(dx) / Math.max(30, event.timeStamp - time);
     const start = photo.style.transform;
     photo.style.transform = frame;
     const commit = event.type === 'pointerup' && (Math.abs(dx) > 48 || (Math.abs(dx) > 16 && speed > .4));
-    const settle = start !== frame && !reduced.matches
-      ? photo.animate([{transform: start}, {transform: drift(frame, 0)}], {duration: 200, easing}) : null;
     if (!commit) {
       requestedIndex = photoIndex;
-      return;
+      return rebound(start);
     }
-    // Keep the release position until the next photo is decoded. A successful
-    // handoff cancels this animation in stopTravel; only a failed switch rebounds.
-    settle?.pause();
-    switchPhoto(requestedIndex - Math.sign(dx), true, speed).finally(() => {
-      if (settle?.playState === 'paused') settle.play();
-    });
+    switchPhoto(requestedIndex - Math.sign(dx), true, speed, start);
   }
   stage.addEventListener('pointerup', release);
   stage.addEventListener('pointercancel', release);
@@ -570,7 +646,7 @@ function createGallery(viewer) {
     if (dragged) return;
     const asleep = hiddenAtPress || viewer.classList.contains('immersive');
     wake();
-    const x = event.clientX / stage.clientWidth;
+    const x = event.clientX / stageBounds.width;
     if (album.hidden || (x >= 1/3 && x <= 2/3)) {
       if (!asleep) closeProject();
     } else switchPhoto(requestedIndex + (x < 1/3 ? -1 : 1));
@@ -614,7 +690,7 @@ function bindRoomPreview(rooms) {
     preview.classList.remove('visible');
   }
   async function show(room) {
-    const image = planThumbnail(room.thumb);
+    const image = galleryThumbnail(room.thumb);
     try { await image.decode(); } catch { return; }
     if (room !== current || !floorPlan.open) return;
     preview.replaceChildren(image);
@@ -660,7 +736,9 @@ function bindRoomPreview(rooms) {
   function showSample(link, project, index) {
     sample.querySelector('.material-swatch').dataset.texture = link.querySelector('.material-swatch').dataset.texture;
     sample.querySelector('h2').textContent = link.querySelector('.material-name').textContent;
-    sample.querySelector('.material-interior').onclick = () => {
+    const interior = sample.querySelector('.material-interior');
+    interior.onpointerdown = event => primeOpening(event, project.photos[index]);
+    interior.onclick = () => {
       sample.close();
       showProject(project, null, true, index);
     };
@@ -673,12 +751,15 @@ function bindRoomPreview(rooms) {
   document.querySelectorAll('a[data-project][data-photo]').forEach(link => {
     link.setAttribute('aria-haspopup', 'dialog');
     const material = link.classList.contains('material');
+    const originPhoto = () => link.querySelector('img.active') ?? link.querySelector('img');
     if (material) {
       const desktopLabel = link.getAttribute('aria-label');
       const touchLabel = link.querySelector('.material-name').textContent + '. Увеличить образец';
       const updateLabel = () => link.setAttribute('aria-label', tapToPreview.matches ? touchLabel : desktopLabel);
       tapToPreview.addEventListener('change', updateLabel);
       updateLabel();
+    } else {
+      link.addEventListener('pointerdown', event => primeOpening(event, null, originPhoto()), {passive: true});
     }
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
@@ -689,10 +770,13 @@ function bindRoomPreview(rooms) {
       if (material && (tapToPreview.matches || event.pointerType === 'touch')) {
         return showSample(link, project, index);
       }
-      const origin = link.querySelector('img.active') ?? link.querySelector('img');
-      showProject(project, origin, event.detail > 0, index);
+      showProject(project, originPhoto(), event.detail > 0, index);
     });
   });
+  $('.caption').addEventListener('pointerdown', event => {
+    const { project, photo } = slides[current].dataset;
+    primeOpening(event, projects[project]?.photos[photo]);
+  }, {passive: true});
   $('.caption').addEventListener('click', event => {
     const { project, photo: start } = slides[current].dataset;
     if (!projects[project]) return;
@@ -725,6 +809,7 @@ function bindRoomPreview(rooms) {
     if (thumb) previews.set(row.dataset.room, { zone, marker, thumb });
     const parts = [zone, marker, row];
     for (const part of parts) {
+      part.addEventListener('pointerdown', event => primeOpening(event, room.photos[0]), {passive: true});
       part.addEventListener('pointerenter', event => {
         if (event.pointerType === 'touch') return;
         hovered = parts;
