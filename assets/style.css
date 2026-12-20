@@ -852,7 +852,11 @@ footer nav a,.back-top { font-size: clamp(14px,1.04vw,17px) }
   footer nav { column-gap: 14px }
   footer nav a,.back-top { font-size: clamp(13px,3.2vw,16px) }
 }
-html:has(dialog[open]),html:has(.menu-open) { overflow: hidden }
+/* Opening a room inside the plan must not reapply the page scroll lock. */
+html:has(.menu-open),html:has(dialog:modal) { overflow: hidden }
+@supports not selector(dialog:modal) {
+  html:has(dialog[open]),html:has(.menu-open) { overflow: hidden }
+}
 dialog {
   background: var(--bg);
   color: var(--text);
@@ -897,7 +901,9 @@ dialog::backdrop { background: #43433c52 }
   z-index: 1;
   padding-block: clamp(5px,1.3vw,16px);
 }
-.floor-plan .close,.furniture .close { font-size: 16px; min-height: 44px }
+.floor-plan:has(.room-viewer[open]) { overflow: hidden }
+.floor-plan > .room-viewer { z-index: 3 }
+.floor-plan form .close,.furniture .close { font-size: 16px; min-height: 44px }
 .floor-switch { display: flex; gap: clamp(16px,2.4vw,36px); font-size: clamp(16px,1.45vw,22px) }
 .floor-switch label {
   position: relative;

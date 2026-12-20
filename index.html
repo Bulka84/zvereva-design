@@ -24,12 +24,12 @@
   <link rel="preload" href="assets/fonts/viaodalibre-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/ysabeau-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/typography.css?v=552616948726">
-  <link rel="stylesheet" href="assets/style.css?v=ffee6d664d01">
+  <link rel="stylesheet" href="assets/style.css?v=7354b142b77f">
   <link rel="stylesheet" href="assets/camera.css?v=d1895ddf2765">
   <link rel="stylesheet" href="assets/textures.css?v=05d455afe89a">
   <link rel="stylesheet" href="assets/gallery.css?v=85bb7beadde9">
   <script defer src="assets/site.js?v=cd3d56e4d824"></script>
-  <script defer src="assets/gallery.js?v=c8fc87abcd5b"></script>
+  <script defer src="assets/gallery.js?v=cbc49155811b"></script>
 </head>
 <body>
   <a class="skip" href="#portfolio">К портфолио</a>
@@ -494,6 +494,48 @@
     </nav>
     <a class="line back-top" href="#top">В начало</a>
   </footer>
+  <dialog class="furniture" aria-labelledby="sketch-title">
+    <form method="dialog"><span>Расстановка мебели</span><button class="close" autofocus>К плану</button></form>
+    <div class="sketch-content"></div>
+  </dialog>
+  <dialog class="material-view" aria-labelledby="material-title">
+    <form method="dialog">
+      <button class="close" autofocus>Закрыть</button>
+      <button class="material-swatch" aria-label="Закрыть образец"></button>
+      <h2 id="material-title"></h2>
+      <button type="button" class="line material-interior">Показать в интерьере</button>
+    </form>
+  </dialog>
+  <dialog class="viewer" aria-labelledby="view-title">
+    <div class="view-stage">
+      <img class="view-image" alt="" width="1672" height="941" draggable="false">
+    </div>
+    <div class="view-ui">
+      <div class="view-bar">
+        <button type="button" class="view-fit">Весь кадр</button>
+        <button class="close" type="button" aria-label="Закрыть проект" autofocus>Закрыть</button>
+      </div>
+      <div class="view-text">
+        <div class="view-heading">
+          <div aria-live="polite" aria-atomic="true">
+            <h2 id="view-title"></h2>
+            <span class="view-meta"></span>
+          </div>
+          <button type="button" class="view-info" aria-expanded="false" aria-controls="view-details">О проекте</button>
+        </div>
+        <div class="view-album">
+          <span aria-hidden="true">Фото</span>
+          <div class="pager" role="group" aria-label="Фотографии интерьера"></div>
+        </div>
+        <div class="view-status visually-hidden" role="status" aria-atomic="true"></div>
+        <div id="view-details" hidden>
+          <p></p>
+          <a class="line" href="#contacts">Обсудить похожий проект</a>
+          <a class="line plan-link" href="assets/drawings/first-floor.svg" data-open-plan hidden>Планы этажей</a>
+        </div>
+      </div>
+    </div>
+  </dialog>
   <dialog class="floor-plan" aria-label="Планировка">
     <div data-plan="house" aria-label="Дом с фреской. Планы этажей" role="group">
     <form method="dialog">
@@ -884,72 +926,30 @@
       </div>
     </div>
   </div>
-  </dialog>
-  <dialog class="furniture" aria-labelledby="sketch-title">
-    <form method="dialog"><span>Расстановка мебели</span><button class="close" autofocus>К плану</button></form>
-    <div class="sketch-content"></div>
-  </dialog>
-  <dialog class="material-view" aria-labelledby="material-title">
-    <form method="dialog">
-      <button class="close" autofocus>Закрыть</button>
-      <button class="material-swatch" aria-label="Закрыть образец"></button>
-      <h2 id="material-title"></h2>
-      <button type="button" class="line material-interior">Показать в интерьере</button>
-    </form>
-  </dialog>
-  <dialog class="viewer" aria-labelledby="view-title">
-    <div class="view-stage">
-      <img class="view-image" alt="" width="1672" height="941" draggable="false">
-    </div>
-    <div class="view-ui">
-      <div class="view-bar">
-        <button type="button" class="view-fit">Весь кадр</button>
-        <button class="close" type="button" aria-label="Закрыть проект" autofocus>Закрыть</button>
+    <dialog class="viewer room-viewer" aria-labelledby="room-title" aria-modal="true">
+      <div class="view-stage">
+        <img class="view-image" alt="" draggable="false">
       </div>
-      <div class="view-text">
-        <div class="view-heading">
-          <div aria-live="polite" aria-atomic="true">
-            <h2 id="view-title"></h2>
-            <span class="view-meta"></span>
+      <div class="view-ui">
+        <div class="view-bar">
+          <button type="button" class="view-fit">Весь кадр</button>
+          <button class="close" type="button" autofocus>К плану</button>
+        </div>
+        <div class="view-text">
+          <div class="view-heading">
+            <div>
+              <h2 id="room-title"></h2>
+              <span class="view-meta"></span>
+            </div>
           </div>
-          <button type="button" class="view-info" aria-expanded="false" aria-controls="view-details">О проекте</button>
-        </div>
-        <div class="view-album">
-          <span aria-hidden="true">Фото</span>
-          <div class="pager" role="group" aria-label="Фотографии интерьера"></div>
-        </div>
-        <div class="view-status visually-hidden" role="status" aria-atomic="true"></div>
-        <div id="view-details" hidden>
-          <p></p>
-          <a class="line" href="#contacts">Обсудить похожий проект</a>
-          <a class="line plan-link" href="assets/drawings/first-floor.svg" data-open-plan hidden>Планы этажей</a>
-        </div>
-      </div>
-    </div>
-  </dialog>
-  <dialog class="viewer room-viewer" aria-labelledby="room-title">
-    <div class="view-stage">
-      <img class="view-image" alt="" draggable="false">
-    </div>
-    <div class="view-ui">
-      <div class="view-bar">
-        <button type="button" class="view-fit">Весь кадр</button>
-        <button class="close" type="button" autofocus>К плану</button>
-      </div>
-      <div class="view-text">
-        <div class="view-heading">
-          <div>
-            <h2 id="room-title"></h2>
-            <span class="view-meta"></span>
+          <div class="view-album">
+            <span aria-hidden="true">Фото</span>
+            <div class="pager" role="group" aria-label="Фотографии помещения"></div>
           </div>
+          <div class="view-status visually-hidden" role="status" aria-atomic="true"></div>
         </div>
-        <div class="view-album">
-          <span aria-hidden="true">Фото</span>
-          <div class="pager" role="group" aria-label="Фотографии помещения"></div>
-        </div>
-        <div class="view-status visually-hidden" role="status" aria-atomic="true"></div>
       </div>
-    </div>
+    </dialog>
   </dialog>
   <dialog class="draft" aria-labelledby="draft-title">
     <button class="close" type="button" aria-label="Закрыть письмо">Закрыть</button>

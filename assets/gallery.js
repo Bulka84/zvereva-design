@@ -7,6 +7,8 @@ const touch = matchMedia('(pointer: coarse)');
 function createGallery(viewer) {
   const find = selector => viewer.querySelector(selector);
   const stage = find('.view-stage');
+  const plan = viewer.closest('.floor-plan');
+  let returnToPlan;
   let photo = find('.view-image');
   const overlay = find('.view-ui');
   const info = find('.view-info');
@@ -466,7 +468,7 @@ function createGallery(viewer) {
     return animation;
   }
 
-  function showProject(item, origin, animate, start = 0) {
+  function showProject(item, origin, animate, start = 0, opener = null) {
     if (viewer.open) return;
     const prepared = pending && viewer.classList.contains('primed') &&
       pending.item === item && pending.start === start && pending.origin === origin &&
@@ -476,7 +478,19 @@ function createGallery(viewer) {
       renderProject(item, origin, start);
     }
     if (prepared) viewer.inert = false;
-    viewer.showModal();
+    // The plan already owns the modal layer. On touch, keep it in place
+    // and disable just its active floor while the room covers the viewport.
+    if (plan && touch.matches && plan.open && opener) {
+      const section = opener.closest('[data-plan]');
+      viewer.show();
+      section.inert = true;
+      returnToPlan = () => {
+        section.inert = false;
+        if (plan.open) opener.focus({preventScroll: true});
+      };
+    } else {
+      viewer.showModal();
+    }
     clearPress();
     if (prepared && !viewer.contains(document.activeElement)) find('.close').focus({preventScroll: true});
     const bounds = stage.getBoundingClientRect();
@@ -499,6 +513,8 @@ function createGallery(viewer) {
     stopTravel();
     endDrag();
     viewer.close();
+    returnToPlan?.();
+    returnToPlan = null;
     if (!details || touch.matches) {
       stage.replaceChildren();
       galleryPager.replaceChildren();
@@ -541,6 +557,18 @@ function createGallery(viewer) {
   window.addEventListener('resize', resizeViewer);
   reduced.addEventListener('change', resizeViewer);
   viewer.addEventListener('cancel', event => { event.preventDefault(); closeProject(); });
+  if (plan) {
+    // Escape is delivered to the parent modal when the room uses show().
+    plan.addEventListener('cancel', event => {
+      if (!returnToPlan) return;
+      event.preventDefault();
+      closeProject();
+    });
+    plan.addEventListener('close', () => {
+      clearPress();
+      if (viewer.open) finishClose();
+    });
+  }
   find('.close').addEventListener('click', closeProject);
   info?.addEventListener('click', () => detailsOpen(details.hidden));
   fit.addEventListener('click', event => {
@@ -693,6 +721,11 @@ function createGallery(viewer) {
     } else switchPhoto(requestedIndex + (x < 1/3 ? -1 : 1));
   });
   viewer.addEventListener('keydown', event => {
+    if (returnToPlan && event.key === 'Escape') {
+      event.preventDefault();
+      closeProject();
+      return;
+    }
     wake(false);
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
@@ -880,7 +913,7 @@ function bindRoomPreview(rooms) {
         const opener = part === zone ? marker : part;
         opener.focus({preventScroll: true});
         if (room.photos.length) {
-          showRoom(room, null, event.detail > 0);
+          showRoom(room, null, event.detail > 0, 0, opener);
         } else {
           furniture.querySelector('.sketch-content').replaceChildren(template.content.cloneNode(true));
           furniture.showModal();
